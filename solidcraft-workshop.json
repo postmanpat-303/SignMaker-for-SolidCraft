@@ -25,6 +25,14 @@
     {
       "asset": "sign-maker-0.4.11.zip",
       "role": "package"
+    },
+    {
+      "asset": "sign-maker-workshop-cover.jpg",
+      "role": "image"
+    },
+    {
+      "asset": "signmaker-showcase-v0.4.0.png",
+      "role": "image"
     }
   ]
 }
