@@ -1,0 +1,41 @@
+name: Publish Workshop release v0.4.11
+on:
+  push:
+    branches:
+      - codex/workshop-v0.4.11
+    paths:
+      - .github/workflows/workshop-v0.4.11.yml
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Copy and verify the existing release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v0.4.11 >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to replace it.'
+            exit 0
+          fi
+          gh release download plugin-v0.4.11 \
+            --pattern 'sign-maker-0.4.11.zip' \
+            --pattern 'sign-maker-0.4.11-source.zip'
+          sha256sum --check <<'CHECKSUMS'
+          c8c9a3304293d747abcc68888d418462904ded61563d16a300e63c0fc4767353  sign-maker-0.4.11.zip
+          519134708cae681bdf4a1bc1e751fe814f9e5b6e823ac8fbe9e72a1ceb65615e  sign-maker-0.4.11-source.zip
+          CHECKSUMS
+          cat > notes.md <<'NOTES'
+          Workshop-compatible publication of the existing Sign Maker v0.4.11 plugin. Both ZIPs are identical to the [original release](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/plugin-v0.4.11).
+
+          Download sign-maker-0.4.11.zip and install it through Preferences → Plugins → Install plugin… in SolidCraft. The original release notes describe compatibility and the UI features. No extra file permissions are required.
+          NOTES
+          gh release create v0.4.11 sign-maker-0.4.11.zip sign-maker-0.4.11-source.zip \
+            --target 956810c700686fded7da6262ab3f02628bdfe9d0 \
+            --title 'Sign Maker SolidCraft Plugin v0.4.11 (Workshop)' \
+            --notes-file notes.md --latest
