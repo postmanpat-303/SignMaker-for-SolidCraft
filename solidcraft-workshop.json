@@ -6,14 +6,19 @@
   "version": "0.4.11",
   "licence": "MIT",
   "min_app_version": "0.61.0",
-  "summary": "Create editable two-colour signs with fitted lettering, custom fonts and scalable borders.",
+  "summary": "Create editable two-colour signs and nameplates for 3D printing, with custom fonts, fitted raised lettering and scalable borders.",
   "description": "README.md",
   "category": "generators",
   "tags": [
     "signs",
+    "sign-maker",
+    "nameplates",
+    "door-signs",
     "lettering",
     "fonts",
+    "borders",
     "3d-printing",
+    "multicolour",
     "parametric"
   ],
   "permissions": [
