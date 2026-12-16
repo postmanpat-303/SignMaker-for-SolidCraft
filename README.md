@@ -2,9 +2,9 @@
 
 Create editable two-colour signs directly in SolidCraft. Choose your wording, font, backing, border, dimensions and colours.
 
-**[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/scubabreaks/sign-maker)** · **[Download Sign Maker v0.5.0](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.0/sign-maker-0.5.0.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
+**[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.0](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.0/sign-maker-0.5.0.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
 
-[![Follow text: actual Gaming Room, Workshop and Fáilte signs generated with Sign Maker](docs/follow-text-cover.jpg)](https://workshop.solidcraft.io/plugin/scubabreaks/sign-maker)
+[![Sign Maker v0.5.0 — illustrative Follow text and bordered print renders](docs/sign-maker-v0.5.0-cover.jpg)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
 
 ## New in v0.5.0 — Follow text
 
@@ -22,7 +22,7 @@ Instead of a rectangular plate, make the backing follow the shape of the letters
 | --- | --- | --- |
 | ![Navy and cyan](docs/follow-text-gaming-room.jpg) | ![Charcoal and amber](docs/follow-text-workshop.jpg) | ![Forest green and ivory](docs/follow-text-failte.jpg) |
 
-The examples are rendered from actual SolidCraft models generated with the released plugin, not photographs of physical prints.
+The three gallery examples above are rendered from actual SolidCraft models generated with the released plugin. The main cover is an illustrative print render, not a photograph of physical prints.
 
 ## Install or update
 
