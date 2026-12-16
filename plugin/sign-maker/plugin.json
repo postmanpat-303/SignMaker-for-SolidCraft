@@ -1,0 +1,469 @@
+{
+  "id": "sign-maker",
+  "name": "Sign Maker",
+  "version": "0.5.0",
+  "description": "Create editable two-colour signs with Follow text backing, fitted lettering, scalable borders and live 3D preview. By Del (postmanpat).",
+  "capabilities": [
+    "commands@0.1"
+  ],
+  "runtime": {
+    "module": "sign-maker.wasm",
+    "commands": [
+      "plugin.preview",
+      "view.fit",
+      "sketch.create",
+      "sketch.rectangle.two_point",
+      "sketch.rectangle.rounded",
+      "sketch.line",
+      "sketch.circle.center",
+      "sketch.text",
+      "sketch.inspect",
+      "sketch.edit_text",
+      "sketch.finish",
+      "solid.extrude",
+      "solid.combine",
+      "appearance.assign"
+    ],
+    "entries": [
+      {
+        "name": "create-sign",
+        "effect": "edit",
+        "input_schema": {
+          "type": "object",
+          "x-solidcraft-submit-label": "Create Sign",
+          "properties": {
+            "b_plate_width": {
+              "type": "number",
+              "title": "Width",
+              "default": 63,
+              "minimum": 5,
+              "maximum": 1000,
+              "unit": "mm",
+              "x-solidcraft-section": "Dimensions",
+              "x-solidcraft-section-open": true
+            },
+            "a_plate_height": {
+              "type": "number",
+              "title": "Height",
+              "default": 15,
+              "minimum": 5,
+              "maximum": 1000,
+              "unit": "mm"
+            },
+            "c_plate_thickness": {
+              "type": "number",
+              "title": "Thickness",
+              "default": 0.8,
+              "minimum": 0.2,
+              "maximum": 100,
+              "unit": "mm"
+            },
+            "d_wording": {
+              "type": "string",
+              "title": "Text",
+              "default": "Welcome",
+              "x-solidcraft-section": "Lettering",
+              "x-solidcraft-section-open": true
+            },
+            "e_font_family": {
+              "type": "string",
+              "title": "Font",
+              "description": "Type part of an installed font name, then select a match.",
+              "x-solidcraft-font": true,
+              "default": "Liberation Sans"
+            },
+            "f_bold": {
+              "type": "boolean",
+              "title": "Bold",
+              "description": "If SolidCraft says the selected font has no bold face, turn Bold off or choose another font.",
+              "default": false
+            },
+            "g_font_height": {
+              "type": "number",
+              "title": "Font height (0 = auto)",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 1000,
+              "unit": "mm"
+            },
+            "h_backing": {
+              "type": "string",
+              "title": "Shape",
+              "description": "Follow text makes a backing shaped around the letters.",
+              "default": "Rectangle",
+              "oneOf": [
+                {
+                  "const": "Rectangle",
+                  "title": "Rectangle"
+                },
+                {
+                  "const": "Contour",
+                  "title": "Follow text"
+                }
+              ],
+              "x-solidcraft-section": "Backing & style",
+              "x-solidcraft-section-open": false
+            },
+            "h_outline_width": {
+              "type": "number",
+              "title": "Outline width",
+              "description": "Width of backing around the letters.",
+              "default": 2,
+              "minimum": 0.5,
+              "maximum": 30,
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "field": "h_backing",
+                "eq": "Contour"
+              }
+            },
+            "h_join_backing": {
+              "type": "boolean",
+              "title": "Join pieces",
+              "description": "Connect letters, dots and words into one backing.",
+              "default": true,
+              "x-solidcraft-visible-when": {
+                "field": "h_backing",
+                "eq": "Contour"
+              }
+            },
+            "h_bridge_width": {
+              "type": "number",
+              "title": "Join width (0 = auto)",
+              "description": "0 makes broad, centred joins between words automatically. Set a width in mm for manual control.",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 20,
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "h_backing",
+                    "eq": "Contour"
+                  },
+                  {
+                    "not": {
+                      "field": "h_join_backing",
+                      "eq": false
+                    }
+                  }
+                ]
+              }
+            },
+            "i_border": {
+              "type": "string",
+              "title": "Border",
+              "default": "None",
+              "oneOf": [
+                {
+                  "const": "None",
+                  "title": "None",
+                  "x-solidcraft-icon": "icons/none.svg"
+                },
+                {
+                  "const": "Single Line",
+                  "title": "Single Line",
+                  "x-solidcraft-icon": "icons/single-line.svg"
+                },
+                {
+                  "const": "Double Line",
+                  "title": "Double Line",
+                  "x-solidcraft-icon": "icons/double-line.svg"
+                },
+                {
+                  "const": "Bold Frame",
+                  "title": "Bold Frame",
+                  "x-solidcraft-icon": "icons/bold-frame.svg"
+                },
+                {
+                  "const": "Rounded Frame",
+                  "title": "Rounded Frame",
+                  "x-solidcraft-icon": "icons/rounded-frame.svg"
+                },
+                {
+                  "const": "Chamfered Frame",
+                  "title": "Chamfered Frame",
+                  "x-solidcraft-icon": "icons/chamfered-frame.svg"
+                },
+                {
+                  "const": "Capsule Frame",
+                  "title": "Capsule Frame",
+                  "x-solidcraft-icon": "icons/capsule-frame.svg"
+                },
+                {
+                  "const": "Gallery Corners",
+                  "title": "Gallery Corners",
+                  "x-solidcraft-icon": "icons/gallery-corners.svg"
+                },
+                {
+                  "const": "Split Frame",
+                  "title": "Split Frame",
+                  "x-solidcraft-icon": "icons/split-frame.svg"
+                },
+                {
+                  "const": "Twin Rails",
+                  "title": "Twin Rails",
+                  "x-solidcraft-icon": "icons/twin-rails.svg"
+                },
+                {
+                  "const": "Side Brackets",
+                  "title": "Side Brackets",
+                  "x-solidcraft-icon": "icons/side-brackets.svg"
+                },
+                {
+                  "const": "Dash Frame",
+                  "title": "Dash Frame",
+                  "x-solidcraft-icon": "icons/dash-frame.svg"
+                },
+                {
+                  "const": "Offset Corners",
+                  "title": "Offset Corners",
+                  "x-solidcraft-icon": "icons/offset-corners.svg"
+                },
+                {
+                  "const": "Rivet Frame",
+                  "title": "Rivet Frame",
+                  "x-solidcraft-icon": "icons/rivet-frame.svg"
+                },
+                {
+                  "const": "Art Deco",
+                  "title": "Art Deco",
+                  "x-solidcraft-icon": "icons/art-deco.svg"
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "h_backing",
+                  "eq": "Contour"
+                }
+              }
+            },
+            "j_relief": {
+              "type": "number",
+              "title": "Raised depth",
+              "default": 1,
+              "minimum": 0.1,
+              "maximum": 50,
+              "unit": "mm",
+              "description": "Height of the raised lettering and border above the backing."
+            },
+            "k_plate_preset": {
+              "type": "string",
+              "title": "Backing colour",
+              "default": "custom",
+              "oneOf": [
+                {
+                  "const": "custom",
+                  "title": "Custom hex"
+                },
+                {
+                  "const": "#FFFFFF",
+                  "title": "White"
+                },
+                {
+                  "const": "#000000",
+                  "title": "Black"
+                },
+                {
+                  "const": "#F4E8D0",
+                  "title": "Cream"
+                },
+                {
+                  "const": "#C0C7D0",
+                  "title": "Silver"
+                },
+                {
+                  "const": "#373C43",
+                  "title": "Charcoal"
+                },
+                {
+                  "const": "#192B4D",
+                  "title": "Navy"
+                },
+                {
+                  "const": "#2C6AC7",
+                  "title": "Royal blue"
+                },
+                {
+                  "const": "#25C9D0",
+                  "title": "Cyan"
+                },
+                {
+                  "const": "#187F79",
+                  "title": "Teal"
+                },
+                {
+                  "const": "#26563A",
+                  "title": "Forest green"
+                },
+                {
+                  "const": "#A62938",
+                  "title": "Crimson"
+                },
+                {
+                  "const": "#D05B21",
+                  "title": "Orange"
+                },
+                {
+                  "const": "#E8B44D",
+                  "title": "Gold"
+                },
+                {
+                  "const": "#724390",
+                  "title": "Purple"
+                },
+                {
+                  "const": "#EFAAC5",
+                  "title": "Rose"
+                }
+              ],
+              "x-solidcraft-section": "Colours",
+              "x-solidcraft-section-open": false
+            },
+            "l_plate_hex": {
+              "type": "string",
+              "title": "Backing hex",
+              "default": "#FFFFFF",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "k_plate_preset",
+                  "in": [
+                    "#FFFFFF",
+                    "#000000",
+                    "#F4E8D0",
+                    "#C0C7D0",
+                    "#373C43",
+                    "#192B4D",
+                    "#2C6AC7",
+                    "#25C9D0",
+                    "#187F79",
+                    "#26563A",
+                    "#A62938",
+                    "#D05B21",
+                    "#E8B44D",
+                    "#724390",
+                    "#EFAAC5"
+                  ]
+                }
+              }
+            },
+            "m_accent_preset": {
+              "type": "string",
+              "title": "Text colour",
+              "default": "custom",
+              "oneOf": [
+                {
+                  "const": "custom",
+                  "title": "Custom hex"
+                },
+                {
+                  "const": "#FFFFFF",
+                  "title": "White"
+                },
+                {
+                  "const": "#000000",
+                  "title": "Black"
+                },
+                {
+                  "const": "#F4E8D0",
+                  "title": "Cream"
+                },
+                {
+                  "const": "#C0C7D0",
+                  "title": "Silver"
+                },
+                {
+                  "const": "#373C43",
+                  "title": "Charcoal"
+                },
+                {
+                  "const": "#192B4D",
+                  "title": "Navy"
+                },
+                {
+                  "const": "#2C6AC7",
+                  "title": "Royal blue"
+                },
+                {
+                  "const": "#25C9D0",
+                  "title": "Cyan"
+                },
+                {
+                  "const": "#187F79",
+                  "title": "Teal"
+                },
+                {
+                  "const": "#26563A",
+                  "title": "Forest green"
+                },
+                {
+                  "const": "#A62938",
+                  "title": "Crimson"
+                },
+                {
+                  "const": "#D05B21",
+                  "title": "Orange"
+                },
+                {
+                  "const": "#E8B44D",
+                  "title": "Gold"
+                },
+                {
+                  "const": "#724390",
+                  "title": "Purple"
+                },
+                {
+                  "const": "#EFAAC5",
+                  "title": "Rose"
+                }
+              ],
+              "description": "Colour of the raised lettering and any border."
+            },
+            "n_accent_hex": {
+              "type": "string",
+              "title": "Text hex",
+              "default": "#000000",
+              "description": "Custom colour of the raised lettering and any border.",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "m_accent_preset",
+                  "in": [
+                    "#FFFFFF",
+                    "#000000",
+                    "#F4E8D0",
+                    "#C0C7D0",
+                    "#373C43",
+                    "#192B4D",
+                    "#2C6AC7",
+                    "#25C9D0",
+                    "#187F79",
+                    "#26563A",
+                    "#A62938",
+                    "#D05B21",
+                    "#E8B44D",
+                    "#724390",
+                    "#EFAAC5"
+                  ]
+                }
+              }
+            }
+          },
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-sections": "collapsible"
+        },
+        "slots": [
+          {
+            "kind": "ribbon",
+            "name": "Model"
+          }
+        ]
+      }
+    ],
+    "limits": {
+      "fuel": 1000000000,
+      "memory_mib": 64,
+      "deadline_ms": 30000
+    }
+  },
+  "min_host_version": "0.66.0"
+}

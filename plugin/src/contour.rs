@@ -1,0 +1,325 @@
+// Planar backing derived from SolidCraft's own linked font outlines.
+// Clipper2-Rust operates only on the backing; the original CAD text is unchanged.
+use clipper2_rust::{
+    area, inflate_paths_d, intersect_d, simplify_path, union_subjects_d, EndType, FillRule,
+    JoinType, PathD, PathsD, PointD,
+};
+use serde_json::Value;
+
+const PRECISION: i32 = 4;
+const TOLERANCE: f64 = 0.035;
+
+#[derive(Clone)]
+struct Edge {
+    start: String,
+    end: String,
+    points: PathD,
+}
+
+fn point(v: &Value) -> Result<PointD, String> {
+    let x = v[0].as_f64().ok_or("Missing outline coordinate")?;
+    let y = v[1].as_f64().ok_or("Missing outline coordinate")?;
+    if !x.is_finite() || !y.is_finite() {
+        return Err("Invalid outline coordinate".into());
+    }
+    Ok(PointD::new(x, y))
+}
+
+fn dist2(a: PointD, b: PointD) -> f64 {
+    (a.x - b.x).powi(2) + (a.y - b.y).powi(2)
+}
+
+fn conic(a: PointD, b: PointD, c: PointD, w: f64, t: f64) -> PointD {
+    let u = 1.0 - t;
+    let (a0, b0, c0) = (u * u, 2.0 * w * u * t, t * t);
+    let d = a0 + b0 + c0;
+    PointD::new(
+        (a0 * a.x + b0 * b.x + c0 * c.x) / d,
+        (a0 * a.y + b0 * b.y + c0 * c.y) / d,
+    )
+}
+
+fn sample(a: PointD, b: PointD, c: PointD, w: f64, lo: f64, hi: f64, depth: u8, out: &mut PathD) {
+    let mid = (lo + hi) * 0.5;
+    let p = conic(a, b, c, w, lo);
+    let q = conic(a, b, c, w, hi);
+    let m = conic(a, b, c, w, mid);
+    let chord = PointD::new((p.x + q.x) * 0.5, (p.y + q.y) * 0.5);
+    if depth < 12 && dist2(m, chord) > TOLERANCE * TOLERANCE {
+        sample(a, b, c, w, lo, mid, depth + 1, out);
+        sample(a, b, c, w, mid, hi, depth + 1, out);
+    } else {
+        out.push(q);
+    }
+}
+
+fn outlines(sketch: &Value, link: &str) -> Result<PathsD, String> {
+    let mut edges = Vec::new();
+    for curve in sketch["curves"].as_array().ok_or("No sketch curves")? {
+        if curve["link"].as_str() != Some(link) {
+            continue;
+        }
+        let a = point(&curve["start_at"])?;
+        let c = point(&curve["end_at"])?;
+        let mut points = vec![a];
+        match curve["type"].as_str() {
+            Some("line") => points.push(c),
+            Some("conic") => {
+                let b = point(&curve["apex_at"])?;
+                let rho = curve["rho"].as_f64().ok_or("Conic has no rho")?;
+                if !(0.0..1.0).contains(&rho) || rho == 0.0 {
+                    return Err("Unsupported conic weight".into());
+                }
+                sample(a, b, c, rho / (1.0 - rho), 0.0, 1.0, 0, &mut points);
+            }
+            _ => return Err("This font contains an unsupported curve type".into()),
+        }
+        edges.push(Edge {
+            start: curve["start"].as_str().ok_or("Missing start ID")?.into(),
+            end: curve["end"].as_str().ok_or("Missing end ID")?.into(),
+            points,
+        });
+    }
+    let mut paths = Vec::new();
+    while let Some(first) = edges.pop() {
+        let start = first.start;
+        let mut end = first.end;
+        let mut path = first.points;
+        while end != start && dist2(path[0], *path.last().unwrap()) > 1e-12 {
+            let last = *path.last().unwrap();
+            let index = edges
+                .iter()
+                .position(|e| e.start == end || e.end == end)
+                .or_else(|| {
+                    edges.iter().position(|e| {
+                        dist2(e.points[0], last) < 1e-12
+                            || dist2(*e.points.last().unwrap(), last) < 1e-12
+                    })
+                })
+                .ok_or("Font outline is not closed")?;
+            let mut next = edges.swap_remove(index);
+            if next.start != end
+                && (next.end == end || dist2(*next.points.last().unwrap(), last) < 1e-12)
+            {
+                next.points.reverse();
+                end = next.start;
+            } else {
+                end = next.end;
+            }
+            path.extend(next.points.into_iter().skip(1));
+        }
+        if dist2(path[0], *path.last().unwrap()) < 1e-12 {
+            path.pop();
+        }
+        path.dedup_by(|a, b| dist2(*a, *b) < 1e-12);
+        if path.len() < 3 || area(&path).abs() < 1e-6 {
+            continue;
+        }
+        // Every glyph loop contributes solid backing, including counters.
+        if area(&path) < 0.0 {
+            path.reverse();
+        }
+        paths.push(path);
+    }
+    if paths.is_empty() {
+        return Err("No closed font outlines found".into());
+    }
+    Ok(paths)
+}
+
+fn outside(paths: PathsD) -> PathsD {
+    paths.into_iter().filter(|p| area(p) > 1e-6).collect()
+}
+
+fn closest(a: &PathD, b: &PathD) -> (f64, PointD, PointD) {
+    let mut best = (f64::INFINITY, a[0], b[0]);
+    for &p in a {
+        for &q in b {
+            let d = dist2(p, q);
+            if d < best.0 {
+                best = (d, p, q);
+            }
+        }
+    }
+    best
+}
+
+// A horizontal gap should be joined through the middle of the two shapes,
+// rather than at whichever two outline vertices happen to be closest.
+fn bounds(path: &PathD) -> [f64; 4] {
+    path.iter().fold(
+        [
+            f64::INFINITY,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NEG_INFINITY,
+        ],
+        |b, p| [b[0].min(p.x), b[1].min(p.y), b[2].max(p.x), b[3].max(p.y)],
+    )
+}
+
+fn scan_x(path: &PathD, y: f64, rightmost: bool) -> Option<f64> {
+    path.iter()
+        .zip(path.iter().cycle().skip(1))
+        .filter_map(|(a, b)| {
+            if (a.y > y) == (b.y > y) {
+                return None;
+            }
+            Some(a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y))
+        })
+        .reduce(|a, b| if rightmost { a.max(b) } else { a.min(b) })
+}
+
+fn bridge_strip(
+    a: &PathD,
+    b: &PathD,
+    closest_a: PointD,
+    closest_b: PointD,
+    width: f64,
+    margin: f64,
+) -> PathsD {
+    let (a_box, b_box) = (bounds(a), bounds(b));
+    let (left, right, l, r) = if a_box[2] <= b_box[0] {
+        (a, b, a_box, b_box)
+    } else {
+        (b, a, b_box, a_box)
+    };
+    let low = l[1].max(r[1]);
+    let high = l[3].min(r[3]);
+    let overlap = high - low;
+    let min_height = (l[3] - l[1]).min(r[3] - r[1]);
+    let fallback_width = if width > 0.0 {
+        width
+    } else {
+        (margin * 1.25).clamp(0.8, 2.4)
+    };
+    let (p, q, effective_width) = if l[2] <= r[0] && overlap >= 0.4 * min_height && overlap > 0.8 {
+        let y = (low + high) * 0.5;
+        if let (Some(x1), Some(x2)) = (scan_x(left, y, true), scan_x(right, y, false)) {
+            let w = if width > 0.0 {
+                width
+            } else {
+                // Fill most of the word gap, leaving a gentle recess above
+                // and below. Tiny glyphs need less material.
+                (overlap * 0.72)
+                    .min(1.5 * (l[2] - l[0]).min(r[2] - r[0]))
+                    .max(0.8)
+            };
+            (PointD::new(x1, y), PointD::new(x2, y), w)
+        } else {
+            (closest_a, closest_b, fallback_width)
+        }
+    } else {
+        // Dots, accents and vertically staggered shapes keep a short link.
+        (closest_a, closest_b, fallback_width)
+    };
+    inflate_paths_d(
+        &vec![vec![p, q]],
+        effective_width * 0.5,
+        JoinType::Round,
+        EndType::Round,
+        2.0,
+        PRECISION,
+        TOLERANCE,
+    )
+}
+
+fn root(parent: &mut [usize], mut i: usize) -> usize {
+    while parent[i] != i {
+        parent[i] = parent[parent[i]];
+        i = parent[i];
+    }
+    i
+}
+
+pub fn backing(
+    sketch: &Value,
+    link: &str,
+    margin: f64,
+    connect: bool,
+    bridge: f64,
+) -> Result<PathsD, String> {
+    let raw = outlines(sketch, link)?;
+    let filled = outside(union_subjects_d(&raw, FillRule::NonZero, PRECISION));
+    let mut paths = outside(inflate_paths_d(
+        &filled,
+        margin,
+        JoinType::Round,
+        EndType::Polygon,
+        2.0,
+        PRECISION,
+        TOLERANCE,
+    ));
+    if paths.is_empty() {
+        return Err("No backing generated".into());
+    }
+    if connect && paths.len() > 1 {
+        // Minimum spanning tree of the disconnected outlines. Round-ended
+        // strips overlap both components, including dots and accents.
+        let mut pairs = Vec::new();
+        for i in 0..paths.len() {
+            for j in i + 1..paths.len() {
+                let (d, a, b) = closest(&paths[i], &paths[j]);
+                pairs.push((d, i, j, a, b));
+            }
+        }
+        pairs.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut parent: Vec<_> = (0..paths.len()).collect();
+        let mut strips = Vec::new();
+        for (_, i, j, a, b) in pairs {
+            let (x, y) = (root(&mut parent, i), root(&mut parent, j));
+            if x == y {
+                continue;
+            }
+            parent[x] = y;
+            strips.extend(bridge_strip(&paths[i], &paths[j], a, b, bridge, margin));
+        }
+        // Keep connectors within the original offset silhouette's overall
+        // limits, including automatically sized links on small signs.
+        let box_all = paths.iter().map(bounds).fold(
+            [
+                f64::INFINITY,
+                f64::INFINITY,
+                f64::NEG_INFINITY,
+                f64::NEG_INFINITY,
+            ],
+            |a, b| {
+                [
+                    a[0].min(b[0]),
+                    a[1].min(b[1]),
+                    a[2].max(b[2]),
+                    a[3].max(b[3]),
+                ]
+            },
+        );
+        let [x0, y0, x1, y1] = box_all;
+        let envelope = vec![vec![
+            PointD::new(x0, y0),
+            PointD::new(x1, y0),
+            PointD::new(x1, y1),
+            PointD::new(x0, y1),
+        ]];
+        paths.extend(intersect_d(
+            &strips,
+            &envelope,
+            FillRule::NonZero,
+            PRECISION,
+        ));
+        paths = outside(union_subjects_d(&paths, FillRule::NonZero, PRECISION));
+        if paths.len() != 1 {
+            return Err("Could not join all backing pieces; increase outline width".into());
+        }
+    }
+    // Reduce tiny straight segments before passing to the sketch solver.
+    let mut result = Vec::new();
+    for path in paths {
+        let p = simplify_path(&path, 0.015, true);
+        if p.len() >= 3 && area(&p) > 1e-6 {
+            result.push(p);
+        }
+    }
+    if result.is_empty() || result.iter().map(Vec::len).sum::<usize>() > 6000 {
+        return Err("Backing is too complex; try shorter text or a simpler font".into());
+    }
+    Ok(result)
+}

@@ -3,10 +3,10 @@
   "id": "sign-maker",
   "name": "Sign Maker",
   "kind": "plugin",
-  "version": "0.4.11",
+  "version": "0.5.0",
   "licence": "MIT",
-  "min_app_version": "0.61.0",
-  "summary": "Create editable two-colour signs and nameplates for 3D printing, with custom fonts, fitted raised lettering and scalable borders.",
+  "min_app_version": "0.66.0",
+  "summary": "Create editable two-colour signs with Follow text backing, automatic word joins, fitted raised lettering, decorative borders and live 3D preview.",
   "description": "README.md",
   "category": "generators",
   "tags": [
@@ -19,7 +19,9 @@
     "borders",
     "3d-printing",
     "multicolour",
-    "parametric"
+    "parametric",
+    "follow-text",
+    "contour"
   ],
   "permissions": [
     "commands:sketch",
@@ -28,15 +30,23 @@
   ],
   "files": [
     {
-      "asset": "sign-maker-0.4.11.zip",
+      "asset": "sign-maker-0.5.0.zip",
       "role": "package"
     },
     {
-      "asset": "sign-maker-workshop-cover.jpg",
+      "path": "docs/follow-text-cover.jpg",
       "role": "image"
     },
     {
-      "asset": "signmaker-showcase-v0.4.0.png",
+      "path": "docs/follow-text-gaming-room.jpg",
+      "role": "image"
+    },
+    {
+      "path": "docs/follow-text-workshop.jpg",
+      "role": "image"
+    },
+    {
+      "path": "docs/follow-text-failte.jpg",
       "role": "image"
     }
   ]
