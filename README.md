@@ -2,7 +2,9 @@
 
 Create editable two-colour signs directly in SolidCraft. Enter your wording, choose a font and border, and set separate colours for the plate and the raised text and border.
 
-**[Download Sign Maker Plugin v0.4.10](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/plugin-v0.4.10/sign-maker-0.4.10.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
+**[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/scubabreaks/sign-maker)** · **[Download Sign Maker Plugin v0.4.11](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.4.11/sign-maker-0.4.11.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
+
+[![Sign Maker — illustrative two-colour print renders](docs/sign-maker-workshop-cover.jpg)](https://workshop.solidcraft.io/plugin/scubabreaks/sign-maker)
 
 ## Install or update
 
