@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "sign-maker",
+  "name": "Sign Maker",
+  "kind": "plugin",
+  "version": "0.4.11",
+  "licence": "MIT",
+  "min_app_version": "0.61.0",
+  "summary": "Create editable two-colour signs with fitted lettering, custom fonts and scalable borders.",
+  "description": "README.md",
+  "category": "generators",
+  "tags": [
+    "signs",
+    "lettering",
+    "fonts",
+    "3d-printing",
+    "parametric"
+  ],
+  "permissions": [
+    "commands:sketch",
+    "commands:solid",
+    "commands:appearance"
+  ],
+  "files": [
+    {
+      "asset": "sign-maker-0.4.11.zip",
+      "role": "package"
+    }
+  ]
+}
