@@ -2,15 +2,23 @@
 
 Create editable two-colour signs directly in SolidCraft. Choose your wording, font, backing, border, dimensions and colours.
 
-**[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.1](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.1/sign-maker-0.5.1.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
+**[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.3](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.3/sign-maker-0.5.3.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
 
-[![Sign Maker v0.5.0 — illustrative Follow text and bordered print renders](docs/sign-maker-v0.5.0-cover.jpg)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
+[![Sign Maker v0.5.3 cover showing curved screw tabs and embedded disc magnets](docs/sign-maker-v0.5.3-cover.png)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
 
-## New in v0.5.1
+## New in v0.5.3
 
-Add up to four screw holes with a shared diameter and individual positions. Rectangle signs support holes inside the plate or on external mounting tabs. Follow Text signs use tabs attached to the shaped backing. **Backing & style** opens at the top of the dialog, with **Border style** visible for rectangular signs.
+- **Embedded disc magnets.** Choose preset or custom sizes and up to 32 pockets on rectangular signs. Sign Maker checks the available space and screw-hole clearance, thickens the backing as needed, and shows the pocket ceiling height for your slicer.
+- **Rounded screw tabs.** External tabs flow into the sign through wider, curved shoulders on Rectangle and Follow Text signs where the outline has room. You can still add up to four screw holes with individual positions.
+- **Edit Sign.** Reopen the most recent sign's saved settings, preview changes, and apply them in one undoable step. Edit Sign works on signs made with v0.5.3 or later, while their features are intact at the end of the timeline in the active component.
 
-![Follow Text sign with external screw tabs in SolidCraft](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.1/sign-maker-v0.5.1-mounting-tabs.png)
+To embed magnets, pause your sliced print **before the first layer that bridges across the pockets**, insert the magnets, and resume. With a 6 × 2 mm disc and automatic height, the pocket ceiling is **Z 3.2 mm** above the bottom and the backing thickens to at least **4.0 mm**. See the [printing and editing instructions](plugin/README.md).
+
+### Model views
+
+| Rounded tab shoulders | Six-pocket section |
+| --- | --- |
+| ![WORKSHOP sign with curved mounting tabs](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.3/sign-maker-v0.5.3-rounded-tab-example.png) | ![SolidCraft section through six enclosed pockets](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.3/sign-maker-v0.5.3-magnet-pocket-section.png) |
 
 ## Follow text backing
 
@@ -28,7 +36,7 @@ Instead of a rectangular plate, make the backing follow the shape of the letters
 | --- | --- | --- |
 | ![Navy and cyan](docs/follow-text-gaming-room.jpg) | ![Charcoal and amber](docs/follow-text-workshop.jpg) | ![Forest green and ivory](docs/follow-text-failte.jpg) |
 
-The three gallery examples above are rendered from actual SolidCraft models generated with the released plugin. The main cover is an illustrative print render, not a photograph of physical prints.
+The three gallery examples above are rendered from actual SolidCraft models generated with the released plugin. The main cover is an illustrative print render.
 
 ## Install or update
 
@@ -40,7 +48,7 @@ Requires SolidCraft 0.66.0 or newer. No file or network permissions are requeste
 
 ## Source and build
 
-The native Rust/WebAssembly plugin source and instructions are in [plugin/](plugin/README.md). All 39 automated cases passed in SolidCraft 0.66.0. The external tabs, backing switch and live preview were also tested in the Windows desktop app.
+The native Rust/WebAssembly plugin source and instructions are in [plugin/](plugin/README.md). The test suite covers borders, Follow Text, screw tabs and measured pockets up to 32. Edit Sign was tested in the Windows desktop app, including Undo and save/reopen. The six-pocket example was also sliced in OrcaSlicer.
 
 ## Legacy standalone app
 

@@ -336,6 +336,53 @@ pub fn contains(path: &PathD, point: PointD) -> bool {
     }).count() % 2 == 1
 }
 
+fn tab_shoulders(backing: &PathD, anchor: PointD, axis: [f64; 2], offset: f64, rim: f64) -> Option<PathD> {
+    let [nx, ny] = axis;
+    let project = |p: &PointD| {
+        let (x, y) = (p.x - anchor.x, p.y - anchor.y);
+        [x * nx + y * ny, y * nx - x * ny]
+    };
+    let outline: Vec<_> = backing.iter().map(project).collect();
+    let place = |along: f64, across: f64| {
+        PointD::new(anchor.x + nx * along - ny * across, anchor.y + ny * along + nx * across)
+    };
+    let flare = (rim * 0.7).min(5.0);
+    let shoulder = |side: f64| -> Option<PathD> {
+        // Find the actual edge and tangent on this side of the tab. This lets
+        // the same shape blend into a straight side, a corner or a glyph.
+        let root = side * (rim + flare);
+        let (along, slope) = outline.iter().zip(outline.iter().cycle().skip(1))
+            .filter(|(a, b)| (a[1] > root) != (b[1] > root))
+            .map(|(a, b)| {
+                let slope = (b[0] - a[0]) / (b[1] - a[1]);
+                (a[0] + (root - a[1]) * slope, slope)
+            })
+            .max_by(|a, b| a.0.total_cmp(&b.0))?;
+        if along < -2.5 * rim {
+            return None;
+        }
+        let across = root - side * flare * 0.65;
+        let tangent = (along + (across - root) * slope).clamp(along - rim, offset * 0.5);
+        let mut points = vec![place(along - 0.4, root)];
+        let steps = ((offset - along) / 0.3).ceil().clamp(12.0, 60.0) as usize;
+        for i in 0..=steps {
+            let t = i as f64 / steps as f64;
+            let s = 1.0 - t;
+            points.push(place(
+                s*s*s*along + 3.0*s*s*t*tangent + 3.0*s*t*t*offset*0.65 + t*t*t*offset,
+                s*s*s*root + 3.0*s*s*t*across + (3.0*s*t*t + t*t*t)*side*rim,
+            ));
+        }
+        Some(points)
+    };
+    let mut path = shoulder(1.0)?;
+    path.extend(shoulder(-1.0)?.into_iter().rev());
+    if area(&path) < 0.0 {
+        path.reverse();
+    }
+    Some(path)
+}
+
 pub fn mounting_tabs(
     mut paths: PathsD,
     directions: &[[f64; 2]],
@@ -344,6 +391,7 @@ pub fn mounting_tabs(
     let rim = hole_radius + 1.6;
     let mut tabs: Vec<MountingTab> = Vec::new();
     let mut outlines = Vec::new();
+    let mut blended_shoulders = Vec::new();
     for &[x, y] in directions {
         let length = x.hypot(y);
         let (x, y) = (x / length, y / length);
@@ -351,18 +399,20 @@ pub fn mounting_tabs(
         let extreme = paths.iter().flatten().map(projection).max_by(f64::total_cmp)
             .ok_or("No backing available for mounting tabs")?;
         // Midpoints on a flat outer edge let a side tab sit in the middle of that edge.
-        let anchor = paths.iter().flat_map(|path| path.iter().zip(path.iter().cycle().skip(1)))
-            .filter_map(|(a, b)| {
+        let (backing, anchor) = paths.iter().flat_map(|path| {
+            path.iter().zip(path.iter().cycle().skip(1)).map(move |(a, b)| (path, a, b))
+        }).filter_map(|(path, a, b)| {
                 if (projection(a) - extreme).abs() > 0.0001 {
                     return None;
                 }
-                Some(if (projection(b) - extreme).abs() <= 0.0001 {
+                let anchor = if (projection(b) - extreme).abs() <= 0.0001 {
                     PointD::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0)
                 } else {
                     *a
-                })
+                };
+                Some((path, anchor))
             })
-            .min_by(|a, b| (a.y * x - a.x * y).abs().total_cmp(&(b.y * x - b.x * y).abs()))
+            .min_by(|(_, a), (_, b)| (a.y * x - a.x * y).abs().total_cmp(&(b.y * x - b.x * y).abs()))
             .ok_or("Could not locate a backing edge for the tab")?;
         let offset = rim + 0.5;
         let center = PointD::new(anchor.x + x * offset, anchor.y + y * offset);
@@ -373,15 +423,27 @@ pub fn mounting_tabs(
             &vec![vec![anchor, center]], rim, JoinType::Round, EndType::Round,
             2.0, PRECISION, TOLERANCE,
         ));
+        if let Some(shoulders) = tab_shoulders(backing, anchor, [x, y], offset, rim) {
+            blended_shoulders.push(shoulders);
+        }
         tabs.push(MountingTab { anchor, center });
     }
     let original_count = paths.len();
     paths.extend(outlines);
     let mounted = outside(union_subjects_d(&paths, FillRule::NonZero, PRECISION));
-    if mounted.len() > original_count || tabs.iter().any(|tab| {
-        !mounted.iter().any(|path| contains(path, tab.center) && contains(path, tab.anchor))
-    }) {
+    let attached = |mounted: &PathsD| mounted.len() <= original_count && tabs.iter().all(|tab| {
+        mounted.iter().any(|path| contains(path, tab.center) && contains(path, tab.anchor))
+    });
+    if !attached(&mounted) {
         return Err("Could not attach the mounting tabs to the backing".into());
     }
-    Ok((mounted, tabs))
+    if blended_shoulders.is_empty() {
+        return Ok((mounted, tabs));
+    }
+    paths.extend(blended_shoulders);
+    let blended = outside(union_subjects_d(&paths, FillRule::NonZero, PRECISION));
+    // A shoulder can reach a separate letter when the backing is very tight.
+    // Preserve the original islands in that case.
+    let result = if blended.len() == mounted.len() && attached(&blended) { blended } else { mounted };
+    Ok((result, tabs))
 }

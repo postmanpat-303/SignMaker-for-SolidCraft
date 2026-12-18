@@ -50,6 +50,11 @@ def check(cli, archive):
         ("Offset Corners", 5, 5, "A", (0, 8)),
     ])
     declared = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    create, launch_edit, apply_edit = declared["runtime"]["entries"]
+    assert launch_edit["name"] == "edit-sign"
+    assert apply_edit["input_schema"]["x-solidcraft-submit-label"] == "Apply Changes"
+    assert {key: value for key, value in apply_edit["input_schema"]["properties"].items()
+            if key != "sign_id"} == create["input_schema"]["properties"]
     assert "x-solidcraft-preview" not in declared["runtime"]["entries"][0]["input_schema"]
     assert "plugin.preview" in declared["runtime"]["commands"]
     schema = declared["runtime"]["entries"][0]["input_schema"]
@@ -58,7 +63,8 @@ def check(cli, archive):
     assert schema["x-solidcraft-sections"] == "collapsible"
     assert [(field["x-solidcraft-section"], field["x-solidcraft-section-open"])
             for field in schema["properties"].values() if "x-solidcraft-section" in field] == [
-                ("Backing & style", True), ("Dimensions & mounting", True), ("Lettering", True), ("Colours", False)]
+                ("Backing & style", True), ("Dimensions & mounting", True),
+                ("Embedded magnets", True), ("Lettering", True), ("Colours", False)]
     assert keys[:5] == ["h_backing", "i_border", "h_outline_width", "h_join_backing", "h_bridge_width"]
     options = border_options(declared)
     assert [option["const"] for option in options] == list(styles)
@@ -227,6 +233,46 @@ def check(cli, archive):
                 assert max(body["bbox"]["max"][0] for body in plates) > max(
                     body["bbox"]["max"][0] for body in plain_plates), mounted
             print(f"Passed exterior mounting tabs in {backing}, joined={joined}")
+        for position, baseline_volume in [("left", 4154.11), ("top-left", 4174.21)]:
+            _, model = cli_steps(cli, directory, [
+                step("plugin.run", **invocation, params=dict(
+                    b_plate_width=85, a_plate_height=24, c_plate_thickness=2,
+                    c_screw_hole_count=1, c_screw_hole_placement="outside",
+                    c_screw_hole_1=position, c_screw_hole_diameter=4)),
+                step("inspect.measure"),
+            ])
+            plate = next(body for body in model["bodies"] if body["name"] == "Plate")
+            # The prior capsule had the same hole and bounds, with less material at the root.
+            assert plate["closed"] and plate["volume_mm3"] > baseline_volume + 5, plate
+            print(f"Passed rounded shoulders at the {position} tab")
+        for count, size, diameter, magnet_depth, pause_setting, width, thickness, preview in [
+            (1, "6x2", 6.4, 2, 3.2, 63, 5, False),
+            (2, "10x3", 10.4, 3, 0, 63, 0.8, False),
+            (2, "custom", 7.4, 2.5, 4.0, 63, 5, True),
+            (3, "custom", 7.4, 5, 0, 63, 0.8, False),
+            (6, "6x2", 6.4, 2, 0, 25, 0.8, False),
+            (6, "6x2", 6.4, 2, 0, 25, 0.8, True),
+            (32, "6x2", 6.4, 2, 0, 105, 0.8, False),
+        ]:
+            depth = magnet_depth + 0.2
+            pause = pause_setting or 1.0 + depth
+            reply, model = cli_steps(cli, directory, [
+                step("plugin.run", **invocation, preview=preview, params=dict(
+                    b_plate_width=width, a_plate_height=24, c_plate_thickness=thickness,
+                    magnet_count=count, magnet_size=size, magnet_diameter=7,
+                    magnet_thickness=magnet_depth, magnet_pause_height=pause_setting)),
+                step("inspect.measure"),
+            ])
+            assert reply["result"]["magnet_pockets"] == count, reply
+            assert math.isclose(reply["result"]["slicer_pause_height_mm"], pause), reply
+            plate = max(model["bodies"], key=lambda body: body["volume_mm3"])
+            actual_thickness = max(thickness, pause + 0.8)
+            assert math.isclose(reply["result"]["plate_thickness_mm"], actual_thickness), reply
+            expected_volume = width * 24 * actual_thickness - count * math.pi * (diameter / 2) ** 2 * depth
+            assert plate["closed"] and math.isclose(plate["volume_mm3"], expected_volume, rel_tol=1e-5), plate
+            assert math.isclose(plate["bbox"]["min"][2], 0, abs_tol=1e-6), plate
+            assert math.isclose(plate["bbox"]["max"][2], actual_thickness), plate
+            print(f"Passed {count} enclosed magnet pockets ({size}), pause Z {pause} mm, preview={preview}")
 
 
 def main():

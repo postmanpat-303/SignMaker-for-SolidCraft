@@ -1,18 +1,68 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-wit_bindgen::generate!({ path: "wit", world: "command-plugin" });
+wit_bindgen::generate!({ path: "wit", world: "command-dialog-plugin" });
 
 use craft::plugin::{
-    commands,
+    commands, forms,
     types::{FieldFailure, PluginError},
 };
 use exports::craft::plugin::entry::Guest;
+use exports::craft::plugin::dialog_provider;
 
 mod borders;
 mod contour;
 
 struct Plugin;
+
+#[derive(Deserialize, Serialize)]
+struct SavedSign {
+    settings: Value,
+    features: Vec<u64>,
+    component: u64,
+}
+
+impl SavedSign {
+    fn load() -> Result<Self, PluginError> {
+        let saved = run("storage.get", json!({}))?;
+        if saved["read_only"] == true {
+            return Err(invalid("sign_id", "This sign was saved by a newer Sign Maker version."));
+        }
+        serde_json::from_value(saved["document"].clone()).map_err(|_| {
+            invalid("sign_id", "No editable sign is saved in this design. Create a sign with this version first.")
+        })
+    }
+
+    fn id(&self) -> Result<String, PluginError> {
+        self.features.last().map(u64::to_string)
+            .ok_or_else(|| invalid("sign_id", "The saved sign has no features."))
+    }
+
+    fn check_timeline(&self, timeline: &[u64]) -> Result<(), PluginError> {
+        if self.features.is_empty() || !timeline.ends_with(&self.features) {
+            return Err(invalid("sign_id",
+                "Edit Sign is available while the latest sign's features are intact at the end of the timeline."));
+        }
+        if active_component()? != self.component {
+            return Err(invalid("sign_id", "Activate the component that contains the sign, then open Edit Sign again."));
+        }
+        Ok(())
+    }
+}
+
+struct MagnetPockets {
+    centers: Vec<[f64; 2]>,
+    diameter: f64,
+    depth: f64,
+    floor: f64,
+    pause_height: f64,
+}
+
+struct PlateLayout {
+    holes: Vec<[f64; 2]>,
+    text_low: [f64; 2],
+    text_high: [f64; 2],
+}
 
 #[derive(Deserialize)]
 enum Border {
@@ -102,6 +152,11 @@ struct Sign {
     c_screw_hole_2: HolePosition,
     c_screw_hole_3: HolePosition,
     c_screw_hole_4: HolePosition,
+    magnet_count: usize,
+    magnet_size: String,
+    magnet_diameter: f64,
+    magnet_thickness: f64,
+    magnet_pause_height: Option<f64>,
 }
 
 #[derive(Default, Deserialize)]
@@ -168,6 +223,11 @@ impl Default for Sign {
             c_screw_hole_2: HolePosition::Right,
             c_screw_hole_3: HolePosition::Top,
             c_screw_hole_4: HolePosition::Bottom,
+            magnet_count: 0,
+            magnet_size: "6x2".into(),
+            magnet_diameter: 6.0,
+            magnet_thickness: 2.0,
+            magnet_pause_height: None,
         }
     }
 }
@@ -196,17 +256,115 @@ impl Border {
 
 impl Guest for Plugin {
     fn execute(entry: String, params: String) -> Result<String, PluginError> {
-        if entry != "create-sign" {
-            return Err(invalid("entry", "Unknown Sign Maker entry"));
+        let settings = serde_json::from_str(&params)
+            .map_err(|error| invalid("inputs", error.to_string()))?;
+        match entry.as_str() {
+            "edit-sign" => {
+                let saved = SavedSign::load()?;
+                saved.check_timeline(&timeline()?)?;
+                let id = saved.id()?;
+                let mut settings = saved.settings;
+                settings["sign_id"] = json!(id);
+                forms::open("apply-sign-changes", &settings.to_string())?;
+                Ok(json!({"sign_id": id}).to_string())
+            }
+            "create-sign" | "apply-sign-changes" => {
+                save_sign(settings, entry == "apply-sign-changes").map(|result| result.to_string())
+            }
+            _ => Err(invalid("entry", "Unknown Sign Maker entry")),
         }
-        let sign: Sign =
-            serde_json::from_str(&params).map_err(|error| invalid("inputs", error.to_string()))?;
-        sign.create().map(|result| result.to_string())
     }
 }
 
+impl dialog_provider::Guest for Plugin {
+    fn update_fields(_entry: String, values: String) -> Result<String, PluginError> {
+        let sign: Sign = serde_json::from_str(&values)
+            .map_err(|error| invalid("inputs", error.to_string()))?;
+        if sign.backing != Backing::Rectangle || sign.magnet_count == 0 {
+            return Ok("{}".into());
+        }
+        let (_, depth, pause) = sign.magnet_dimensions()?;
+        let hint = if pause < depth + MAGNET_WALL - 1e-8 {
+            format!("Set 0 for automatic, or enter at least {:.2} mm.", depth + MAGNET_WALL)
+        } else {
+            let plate = sign.thickness.max(pause + MAGNET_WALL);
+            format!("Pocket ceiling Z {pause:.2} mm · Finished backing {plate:.2} mm")
+        };
+        let (_, clearance) = sign.border.layout();
+        let directions = sign.hole_directions()?;
+        let layout = sign.plate_layout(&directions, clearance);
+        let pockets = layout.and_then(|layout| sign.magnet_pockets(&layout.holes, sign.screw_hole_diameter / 2.0));
+        let fit_hint = match pockets {
+            Ok(Some(pockets)) if pockets.centers.len() == 1 => "One pocket fits with these settings.".into(),
+            Ok(Some(pockets)) => format!("{} pockets fit with these settings.", pockets.centers.len()),
+            Err(PluginError::InvalidInput(error)) if error.field == "magnet_count" => error.reason,
+            _ => String::new(),
+        };
+        let mut patches = json!({"magnet_pause_height":{"hint":hint}});
+        if !fit_hint.is_empty() {
+            patches["magnet_count"] = json!({"hint":fit_hint});
+        }
+        Ok(patches.to_string())
+    }
+}
+
+const MAGNET_WALL: f64 = 0.8;
+const MAX_MAGNET_POCKETS: usize = 32;
+
+fn timeline() -> Result<Vec<u64>, PluginError> {
+    let document = run("document.inspect", json!({"timeline": "summary", "bodies": false}))?;
+    let rows = document["timeline"].as_array()
+        .ok_or_else(|| invalid("sign_id", "Could not read the design timeline."))?;
+    if document["marker"].as_u64() != Some(rows.len() as u64) || !document["active_sketch"].is_null() {
+        return Err(invalid("sign_id", "Finish the active sketch and move the timeline marker to the end."));
+    }
+    rows.iter().map(|row| row["id"].as_u64()
+        .ok_or_else(|| invalid("sign_id", "Could not identify a timeline feature."))).collect()
+}
+
+fn active_component() -> Result<u64, PluginError> {
+    run("component.list", json!({}))?["active"].as_u64()
+        .ok_or_else(|| invalid("sign_id", "Could not identify the active component."))
+}
+
+fn save_sign(mut settings: Value, editing: bool) -> Result<Value, PluginError> {
+    let sign: Sign = serde_json::from_value(settings.clone())
+        .map_err(|error| invalid("inputs", error.to_string()))?;
+    let preview = run("plugin.preview", json!({}))?["preview"] == true;
+    if preview && !editing {
+        return sign.create();
+    }
+    let mut previous = timeline()?;
+    if editing {
+        let saved = SavedSign::load()?;
+        if settings["sign_id"].as_str() != Some(saved.id()?.as_str()) {
+            return Err(invalid("sign_id", "Open Edit Sign again to load the latest sign."));
+        }
+        saved.check_timeline(&previous)?;
+        previous.truncate(previous.len() - saved.features.len());
+        run("timeline.delete", json!({"features": saved.features}))?;
+        if timeline()? != previous {
+            return Err(invalid("sign_id", "Replacing this sign would remove other features."));
+        }
+    }
+
+    let mut result = sign.create()?;
+    if !preview {
+        let current = timeline()?;
+        let features = current.strip_prefix(previous.as_slice())
+            .ok_or_else(|| invalid("sign_id", "Sign Maker could not identify the new features."))?;
+        if let Some(fields) = settings.as_object_mut() {
+            fields.remove("sign_id");
+        }
+        let saved = SavedSign { settings, features: features.to_vec(), component: active_component()? };
+        result["sign_id"] = json!(saved.id()?);
+        run("storage.set", json!({"document": saved}))?;
+    }
+    Ok(result)
+}
+
 impl Sign {
-    fn create(&self) -> Result<Value, PluginError> {
+    fn create(mut self) -> Result<Value, PluginError> {
         for (field, value, min, max) in [
             ("width", self.width, 5.0, 1000.0),
             ("height", self.height, 5.0, 1000.0),
@@ -258,43 +416,10 @@ impl Sign {
 
         let shorter = self.width.min(self.height);
         let (rings, clearance) = self.border.layout();
-        let margin = clearance * shorter;
-        let half = [self.width / 2.0 - margin, self.height / 2.0 - margin];
-        let mut text_low = [-half[0], -half[1]];
-        let mut text_high = half;
         let positions = self.hole_directions()?;
         let external = matches!(self.c_screw_hole_placement, MountPlacement::Outside);
         let radius = self.screw_hole_diameter / 2.0;
-        let gap = 1.0;
-        let mut holes: Vec<[f64; 2]> = Vec::new();
-        if !positions.is_empty() && !external {
-            if half.iter().any(|side| *side < radius + gap) {
-                return Err(invalid(
-                    "screw holes",
-                    "Use a larger plate or a smaller hole diameter",
-                ));
-            }
-            for &position in &positions {
-                let [x, y] = position;
-                let center = [x * (half[0] - radius - gap), y * (half[1] - radius - gap)];
-                if holes.iter().any(|other| {
-                    (center[0] - other[0]).hypot(center[1] - other[1]) < 2.0 * radius + gap
-                }) {
-                    return Err(invalid(
-                        "screw holes",
-                        "Move the holes farther apart or use a smaller diameter",
-                    ));
-                }
-                holes.push(center);
-                // Reserve the nearest side for the hole and keep the rest available for text.
-                let axis = usize::from(x == 0.0);
-                if center[axis] < 0.0 {
-                    text_low[axis] = text_low[axis].max(center[axis] + radius + gap);
-                } else {
-                    text_high[axis] = text_high[axis].min(center[axis] - radius - gap);
-                }
-            }
-        }
+        let PlateLayout { holes, text_low, text_high } = self.plate_layout(&positions, clearance)?;
         let available = [text_high[0] - text_low[0], text_high[1] - text_low[1]];
         if available.iter().any(|size| *size < 1.0) {
             return Err(invalid(
@@ -306,6 +431,10 @@ impl Sign {
             (text_low[0] + text_high[0]) / 2.0,
             (text_low[1] + text_high[1]) / 2.0,
         ];
+        let magnets = self.magnet_pockets(&holes, radius)?;
+        if let Some(pockets) = &magnets {
+            self.thickness = self.thickness.max(pockets.pause_height + MAGNET_WALL);
+        }
         let plate_bodies = if external && self.screw_hole_count > 0 {
             use clipper2_rust::PointD;
             let x = self.width / 2.0;
@@ -313,18 +442,26 @@ impl Sign {
             let rectangle = vec![PointD::new(-x, -y), PointD::new(x, -y), PointD::new(x, y), PointD::new(-x, y)];
             self.mounted_backing(vec![rectangle], &positions)?
         } else {
-        let plate = start_sketch(0.0)?;
-        self.rectangle(0.0, 0.0)?;
-        for center in &holes {
-            run(
-                "sketch.circle.center",
-                json!({"center": center, "radius": radius, "connect": false}),
-            )?;
-        }
-        let plate_profile = (!holes.is_empty()).then_some(text_center);
-        extrude_profile(&plate, "Plate", self.thickness, plate_profile)?
+            let plate = start_sketch(0.0)?;
+            self.rectangle(0.0, 0.0)?;
+            for center in &holes {
+                run(
+                    "sketch.circle.center",
+                    json!({"center": center, "radius": radius, "connect": false}),
+                )?;
+            }
+            let plate_profile = (!holes.is_empty()).then_some(text_center);
+            extrude_profile(&plate, "Plate", self.thickness, plate_profile)?
         };
-
+        if let Some(pockets) = &magnets {
+            for &[x, y] in &pockets.centers {
+                run("solid.cylinder", json!({
+                    "base": [x, y, pockets.floor], "diameter": pockets.diameter,
+                    "height": pockets.depth, "operation": "cut", "targets": &plate_bodies,
+                    "name": format!("Magnet pocket (pause at Z {:.2} mm)", pockets.pause_height)
+                }))?;
+            }
+        }
 
         let mut border_bodies = Vec::new();
         for &(outer, inner) in rings {
@@ -352,9 +489,18 @@ impl Sign {
         let (sketch, _) = self.fitted_text(wording, font, available, text_center)?;
         let mut accent_bodies = finish_and_extrude(&sketch, "Text", self.relief)?;
         accent_bodies.extend(border_bodies);
+        let mut result = json!({
+            "wording": wording, "border_rings": rings.len() + modern_rings,
+            "border_pieces": border_pieces, "screw_holes": self.screw_hole_count
+        });
+        if let Some(pockets) = magnets {
+            result["magnet_pockets"] = json!(pockets.centers.len());
+            result["slicer_pause_height_mm"] = json!(pockets.pause_height);
+            result["plate_thickness_mm"] = json!(self.thickness);
+        }
         if preview {
             return preview_result(wording, "Rectangle", &plate_bodies, &accent_bodies,
-                plate_color, accent_color, json!({"border_rings":rings.len()+modern_rings,"screw_holes":self.screw_hole_count}));
+                plate_color, accent_color, result);
         }
         let (accent, other_bodies) = accent_bodies
             .split_first()
@@ -375,12 +521,83 @@ impl Sign {
             "appearance.assign",
             json!({"bodies": [accent], "color": accent_color}),
         )?;
-        Ok(json!({
-            "wording": wording,
-            "border_rings": rings.len() + modern_rings,
-            "border_pieces": border_pieces,
-            "screw_holes": self.screw_hole_count
-        }))
+        Ok(result)
+    }
+
+    fn magnet_dimensions(&self) -> Result<(f64, f64, f64), PluginError> {
+        let (diameter, thickness) = match self.magnet_size.as_str() {
+            "6x2" => (6.0, 2.0),
+            "8x3" => (8.0, 3.0),
+            "10x3" => (10.0, 3.0),
+            "custom" => (self.magnet_diameter, self.magnet_thickness),
+            _ => return Err(invalid("magnet_size", "Choose a disc magnet size")),
+        };
+        if !(2.0..=25.0).contains(&diameter) || !(0.5..=10.0).contains(&thickness) {
+            return Err(invalid("magnet_size", "Enter a diameter of 2–25 mm and thickness of 0.5–10 mm"));
+        }
+        let diameter = diameter + 0.4;
+        let depth = thickness + 0.2;
+        let pause_height = match self.magnet_pause_height {
+            None | Some(0.0) => 1.0 + depth,
+            Some(height) => height,
+        };
+        Ok((diameter, depth, pause_height))
+    }
+
+    fn magnet_pockets(&self, screw_holes: &[[f64; 2]], screw_radius: f64) -> Result<Option<MagnetPockets>, PluginError> {
+        if self.magnet_count == 0 {
+            return Ok(None);
+        }
+        if self.magnet_count > MAX_MAGNET_POCKETS {
+            return Err(invalid("magnet_count", "Choose up to 32 magnet pockets."));
+        }
+        let (diameter, depth, pause_height) = self.magnet_dimensions()?;
+        let floor = pause_height - depth;
+        if !pause_height.is_finite() || floor < MAGNET_WALL - 1e-8 || pause_height + MAGNET_WALL > 100.0 {
+            return Err(invalid("magnet_pause_height", format!(
+                "Use a pause height between {:.2} and 99.2 mm for this magnet.",
+                depth + MAGNET_WALL
+            )));
+        }
+        let radius = diameter / 2.0;
+        let pitch = diameter + MAGNET_WALL;
+        let usable = [self.width - diameter - 2.0 * MAGNET_WALL, self.height - diameter - 2.0 * MAGNET_WALL];
+        if usable.iter().any(|&span| span < 0.0) {
+            return Err(invalid("magnet_count", "This magnet is too large for the plate dimensions."));
+        }
+        let capacity = usable.map(|span| ((span / pitch + 1e-8).floor() as usize + 1).min(MAX_MAGNET_POCKETS));
+        let mut max_fit = 0;
+        // Prefer a single row, then try taller layouts and avoid existing screw holes.
+        for rows in 1..=capacity[1] {
+            for columns in 1..=capacity[0] {
+                let compact = [pitch * (columns - 1) as f64, pitch * (rows - 1) as f64];
+                for [span_x, span_y] in [usable, compact, [compact[0], usable[1]], [usable[0], compact[1]]] {
+                    let center = |index: usize, count: usize, span: f64| {
+                        if count == 1 { 0.0 } else { (index as f64 / (count - 1) as f64 - 0.5) * span }
+                    };
+                    let mut centers = Vec::new();
+                    for row in 0..rows {
+                        for column in 0..columns {
+                            let x = center(column, columns, span_x);
+                            let y = center(row, rows, span_y);
+                            if screw_holes.iter().all(|hole| (x - hole[0]).hypot(y - hole[1]) >= radius + screw_radius + MAGNET_WALL) {
+                                centers.push([x, y]);
+                            }
+                        }
+                    }
+                    max_fit = max_fit.max(centers.len());
+                    if centers.len() >= self.magnet_count {
+                        let distributed = (0..self.magnet_count)
+                            .map(|index| centers[(2 * index + 1) * centers.len() / (2 * self.magnet_count)])
+                            .collect();
+                        return Ok(Some(MagnetPockets { centers: distributed, diameter, depth, floor, pause_height }));
+                    }
+                }
+            }
+        }
+        Err(invalid("magnet_count", format!(
+            "The layout fits up to {max_fit} pockets with these dimensions and screw holes. Reduce the count or choose smaller magnets."
+        )))
     }
 
     fn hole_directions(&self) -> Result<Vec<[f64; 2]>, PluginError> {
@@ -391,6 +608,37 @@ impl Sign {
         positions.get(..self.screw_hole_count)
             .map(|positions| positions.iter().map(|position| position.direction()).collect())
             .ok_or_else(|| invalid("screw holes", "Choose between zero and four holes"))
+    }
+
+    fn plate_layout(&self, directions: &[[f64; 2]], clearance: f64) -> Result<PlateLayout, PluginError> {
+        let margin = clearance * self.width.min(self.height);
+        let half = [self.width / 2.0 - margin, self.height / 2.0 - margin];
+        let mut layout = PlateLayout { holes: Vec::new(), text_low: [-half[0], -half[1]], text_high: half };
+        if directions.is_empty() || matches!(self.c_screw_hole_placement, MountPlacement::Outside) {
+            return Ok(layout);
+        }
+        let radius = self.screw_hole_diameter / 2.0;
+        let gap = 1.0;
+        if half.iter().any(|side| *side < radius + gap) {
+            return Err(invalid("screw holes", "Use a larger plate or a smaller hole diameter"));
+        }
+        for &[x, y] in directions {
+            let center = [x * (half[0] - radius - gap), y * (half[1] - radius - gap)];
+            if layout.holes.iter().any(|other| {
+                (center[0] - other[0]).hypot(center[1] - other[1]) < 2.0 * radius + gap
+            }) {
+                return Err(invalid("screw holes", "Move the holes farther apart or use a smaller diameter"));
+            }
+            layout.holes.push(center);
+            // Reserve the closest side for each hole when fitting the lettering.
+            let axis = usize::from(x == 0.0);
+            if center[axis] < 0.0 {
+                layout.text_low[axis] = layout.text_low[axis].max(center[axis] + radius + gap);
+            } else {
+                layout.text_high[axis] = layout.text_high[axis].min(center[axis] - radius - gap);
+            }
+        }
+        Ok(layout)
     }
 
     fn mounted_backing(

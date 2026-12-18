@@ -1,6 +1,6 @@
 name: Release
 
-# Builds standalone bundles when a tag v* is pushed, and attaches them to a
+# Builds standalone bundles for standalone version tags, and attaches them to a
 # GitHub Release. Nothing here runs on a pull request, and this workflow does
 # not create the tag. A manual run (workflow_dispatch) builds the bundles as
 # artifacts only and never publishes.
@@ -9,6 +9,7 @@ on:
   push:
     tags:
       - "v*"
+      - "!v0.*" # v0.x tags are SolidCraft plugin releases
   workflow_dispatch:
     inputs:
       version:

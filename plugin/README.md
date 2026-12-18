@@ -4,14 +4,20 @@ A native desktop plugin based on [SignMaker for SolidCraft](https://github.com/p
 
 ## Install and use
 
-1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.1.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
-2. Open **Sign Maker** from the Model ribbon. **Backing & style** opens at the top. Choose **Rectangle** and pick a **Border style**, or choose **Follow text** to fit the backing around the letters.
-3. Set the plate size under **Dimensions & mounting**. Set **Screw holes** to 1–4, enter the finished hole diameter, and choose a position for each hole. For **Rectangle**, choose **Inside plate** or **Outside on mounting tabs**. **Follow text** puts holes on tabs attached to the outline. Inside holes reserve space for the lettering. External tabs extend the finished dimensions beyond the backing.
+1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.3.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
+2. Click **Create Sign** on the Model ribbon. **Backing & style** opens at the top. Choose **Rectangle** and pick a **Border style**, or choose **Follow text** to fit the backing around the letters.
+3. Set the plate size under **Dimensions & mounting**. Set **Screw holes** to 1–4, enter the finished hole diameter, and choose a position for each hole. For **Rectangle**, choose **Inside plate** or **Outside on mounting tabs**. **Follow text** puts holes on tabs attached to the outline. Inside holes reserve space for the lettering. External tabs extend the finished dimensions beyond the backing and join it through rounded shoulders.
 4. Enter your wording under **Lettering** and pick a font. Open **Colours** to set the backing and text colours. Check the preview and click **Create Sign**.
 
 **Live 3D preview:** Preview creates separate temporary solids for text, backing and border, simplifies the Follow text backing outline, and skips Boolean joins. Colours are assigned; SolidCraft may tint new preview material according to its graphics preferences. The first successful preview fits the view. Create Sign still creates the full-quality grouped model. Untick Preview if editing complex signs feels slow.
 
 Installation requires no folder path or file access.
+
+## Edit the latest sign
+
+On the Model ribbon, choose **Edit Sign**, click **Open Sign Settings**, then make your changes and click **Apply**. The design saves the settings from the latest sign created with v0.5.3 or later. You can turn on **Preview** while editing, or press **Ctrl+Z** after applying to restore the previous sign.
+
+Edit Sign applies while that sign's generated features are intact at the end of the timeline. If you plan to add more CAD features that reference the sign, finish editing its settings first. Signs created in earlier versions can still be edited through their native SolidCraft features.
 
 | Border | Shape |
 | --- | --- |
@@ -45,11 +51,25 @@ Choose **Backing & style → Shape → Follow text** to generate a custom backin
 - Letter counters (e.g. O, B and A) remain visible in the raised text, but are filled on the backing.
 - Existing decorative borders apply only to Rectangle; irrelevant controls are hidden automatically. The contour and lettering retain independently assigned colours and heights.
 
-The outline is sampled from SolidCraft's linked line/conic font geometry, offset and united with Clipper2-Rust, then created as native closed sketch polylines and extrusions. Curves on the backing are approximated by short straight segments; the raised lettering uses the native curves. Later manual text changes do not regenerate the backing automatically; generate a new sign instead. One-line text only, as before. Inspect slicer preview and print a test piece before committing to a large sign.
+The outline is sampled from SolidCraft's linked line/conic font geometry, offset and united with Clipper2-Rust, then created as native closed sketch polylines and extrusions. Curves on the backing are approximated by short straight segments. The raised lettering uses the native curves. Use **Edit Sign** to change wording and regenerate the backing together.
 
 Suggested starting settings: GAMING ROOM, 180 × 45 mm limits, 2.4 mm backing thickness, 1.6 mm raised depth, 2.5 mm outline and automatic join width (0), Navy and Cyan.
 
 v0.5.0 was built and checked with SolidCraft CLI 0.66.0. All 19 rectangular cases, six contour cases, two colour smoke tests and five solid preview cases passed, including a 73 × 40 mm Welcome sign. CLI preview tests measure closed temporary backing and text bodies and confirm the Fit view action. The 180 × 45 mm GAMING ROOM preview took 0.64s versus 1.01s for final creation (including CLI startup and measurement). Simple rectangles showed little speed improvement; desktop responsiveness needs testing. SolidCraft's desktop works on a discarded scratch session, while scripted CLI previews expose their generated bodies for inspection. Live preview rendering was confirmed in the Windows desktop application; physical printing has not been tested.
+
+## Embedded disc magnets
+
+Under **Embedded magnets** on a rectangular sign, choose how many pockets you want. Sign Maker tries up to 32 pockets in rows, checks the sign dimensions and screw-hole clearance, and asks for a smaller count or diameter if it cannot fit them. Enter a custom diameter and thickness if your magnets differ from the presets. Pockets add 0.4 mm to the diameter and 0.2 mm to the depth for clearance.
+
+| Disc diameter × thickness | Slicer pause height from base | Minimum plate thickness at that height |
+| --- | --- | --- |
+| 6 × 2 mm | 3.2 mm | 4.0 mm |
+| 8 × 3 mm | 4.2 mm | 5.0 mm |
+| 10 × 3 mm | 4.2 mm | 5.0 mm |
+
+Leave **Slicer pause height** at 0 to calculate it from the magnet thickness. The dialog shows the pocket ceiling and finished backing thickness. The backing automatically thickens to leave at least 0.8 mm above the pockets. A manually entered pause height must also leave at least 0.8 mm below the pockets.
+
+Slice the sign flat with its backing on the bed at Z = 0. In the sliced layer preview, find the first layer that bridges over the open pockets and insert your slicer's pause so the printer stops **before** it prints that layer. Insert the magnets fully into the pockets and resume. Check the layers in the sliced preview because the displayed layer Z depends on your layer settings. Sign Maker supplies the model and height for this manual step. A SolidCraft timeline warning about a closed cavity is expected for a magnet pocket.
 
 ## Windows custom fonts on older SolidCraft versions
 
@@ -68,7 +88,7 @@ python build.py --check-with solidcraft-cli
 
 `build.py` builds the guest, wraps it as a WebAssembly component, and packages it with the manifest. `--wasm-tools` accepts a path to a prebuilt tool. `--check-with` validates the ZIP and runs all 15 border options. It also checks contour backing dimensions, closed bodies, joined and disconnected pieces, and that the installer requests no file permissions.
 
-The vendored `wit/plugin.wit` comes from [SolidCraft v0.44.1](https://github.com/tangency-labs/solidcraft/blob/v0.44.1/crates/craft-plugin/wit/plugin.wit) and is covered by the upstream MIT licence in `wit/LICENSE-MIT`. See [Writing a plugin](https://docs.solidcraft.io/dev/plugins.html) for the official authoring workflow.
+The vendored `wit/plugin.wit` comes from [SolidCraft](https://github.com/tangency-labs/solidcraft/blob/2b3eb602120/crates/craft-plugin/wit/plugin.wit) and is covered by the upstream MIT licence in `wit/LICENSE-MIT`. See [Writing a plugin](https://docs.solidcraft.io/dev/plugins.html) for the official authoring workflow.
 
 ## Geometry dependency
 

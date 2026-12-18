@@ -192,7 +192,7 @@ dependencies = [
 
 [[package]]
 name = "sign-maker"
-version = "0.5.1"
+version = "0.5.3"
 dependencies = [
  "clipper2-rust",
  "serde",
