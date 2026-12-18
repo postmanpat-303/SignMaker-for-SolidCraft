@@ -92,6 +92,52 @@ struct Sign {
     join_backing: bool,
     #[serde(rename = "h_bridge_width", alias = "bridge_width")]
     bridge_width: f64,
+    #[serde(rename = "c_screw_hole_count", alias = "screw_hole_count")]
+    screw_hole_count: usize,
+    #[serde(default)]
+    c_screw_hole_placement: MountPlacement,
+    #[serde(rename = "c_screw_hole_diameter", alias = "screw_hole_diameter")]
+    screw_hole_diameter: f64,
+    c_screw_hole_1: HolePosition,
+    c_screw_hole_2: HolePosition,
+    c_screw_hole_3: HolePosition,
+    c_screw_hole_4: HolePosition,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum MountPlacement {
+    #[default]
+    Inside,
+    Outside,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum HolePosition {
+    Left,
+    Right,
+    Top,
+    Bottom,
+    TopLeft,
+    TopRight,
+    BottomLeft,
+    BottomRight,
+}
+
+impl HolePosition {
+    fn direction(self) -> [f64; 2] {
+        match self {
+            Self::Left => [-1.0, 0.0],
+            Self::Right => [1.0, 0.0],
+            Self::Top => [0.0, 1.0],
+            Self::Bottom => [0.0, -1.0],
+            Self::TopLeft => [-1.0, 1.0],
+            Self::TopRight => [1.0, 1.0],
+            Self::BottomLeft => [-1.0, -1.0],
+            Self::BottomRight => [1.0, -1.0],
+        }
+    }
 }
 
 impl Default for Sign {
@@ -115,6 +161,13 @@ impl Default for Sign {
             outline_width: 2.0,
             join_backing: true,
             bridge_width: 0.0,
+            screw_hole_count: 0,
+            screw_hole_diameter: 3.5,
+            c_screw_hole_placement: MountPlacement::Inside,
+            c_screw_hole_1: HolePosition::Left,
+            c_screw_hole_2: HolePosition::Right,
+            c_screw_hole_3: HolePosition::Top,
+            c_screw_hole_4: HolePosition::Bottom,
         }
     }
 }
@@ -206,10 +259,72 @@ impl Sign {
         let shorter = self.width.min(self.height);
         let (rings, clearance) = self.border.layout();
         let margin = clearance * shorter;
-        let available = [self.width - 2.0 * margin, self.height - 2.0 * margin];
+        let half = [self.width / 2.0 - margin, self.height / 2.0 - margin];
+        let mut text_low = [-half[0], -half[1]];
+        let mut text_high = half;
+        let positions = self.hole_directions()?;
+        let external = matches!(self.c_screw_hole_placement, MountPlacement::Outside);
+        let radius = self.screw_hole_diameter / 2.0;
+        let gap = 1.0;
+        let mut holes: Vec<[f64; 2]> = Vec::new();
+        if !positions.is_empty() && !external {
+            if half.iter().any(|side| *side < radius + gap) {
+                return Err(invalid(
+                    "screw holes",
+                    "Use a larger plate or a smaller hole diameter",
+                ));
+            }
+            for &position in &positions {
+                let [x, y] = position;
+                let center = [x * (half[0] - radius - gap), y * (half[1] - radius - gap)];
+                if holes.iter().any(|other| {
+                    (center[0] - other[0]).hypot(center[1] - other[1]) < 2.0 * radius + gap
+                }) {
+                    return Err(invalid(
+                        "screw holes",
+                        "Move the holes farther apart or use a smaller diameter",
+                    ));
+                }
+                holes.push(center);
+                // Reserve the nearest side for the hole and keep the rest available for text.
+                let axis = usize::from(x == 0.0);
+                if center[axis] < 0.0 {
+                    text_low[axis] = text_low[axis].max(center[axis] + radius + gap);
+                } else {
+                    text_high[axis] = text_high[axis].min(center[axis] - radius - gap);
+                }
+            }
+        }
+        let available = [text_high[0] - text_low[0], text_high[1] - text_low[1]];
+        if available.iter().any(|size| *size < 1.0) {
+            return Err(invalid(
+                "screw holes",
+                "Use a larger plate or move the holes to leave room for the lettering",
+            ));
+        }
+        let text_center = [
+            (text_low[0] + text_high[0]) / 2.0,
+            (text_low[1] + text_high[1]) / 2.0,
+        ];
+        let plate_bodies = if external && self.screw_hole_count > 0 {
+            use clipper2_rust::PointD;
+            let x = self.width / 2.0;
+            let y = self.height / 2.0;
+            let rectangle = vec![PointD::new(-x, -y), PointD::new(x, -y), PointD::new(x, y), PointD::new(-x, y)];
+            self.mounted_backing(vec![rectangle], &positions)?
+        } else {
         let plate = start_sketch(0.0)?;
         self.rectangle(0.0, 0.0)?;
-        let plate_bodies = finish_and_extrude(&plate, "Plate", self.thickness)?;
+        for center in &holes {
+            run(
+                "sketch.circle.center",
+                json!({"center": center, "radius": radius, "connect": false}),
+            )?;
+        }
+        let plate_profile = (!holes.is_empty()).then_some(text_center);
+        extrude_profile(&plate, "Plate", self.thickness, plate_profile)?
+        };
+
 
         let mut border_bodies = Vec::new();
         for &(outer, inner) in rings {
@@ -234,12 +349,12 @@ impl Sign {
         };
         let border_pieces = border_bodies.len();
 
-        let (sketch, _) = self.fitted_text(wording, font, available)?;
+        let (sketch, _) = self.fitted_text(wording, font, available, text_center)?;
         let mut accent_bodies = finish_and_extrude(&sketch, "Text", self.relief)?;
         accent_bodies.extend(border_bodies);
         if preview {
             return preview_result(wording, "Rectangle", &plate_bodies, &accent_bodies,
-                plate_color, accent_color, json!({"border_rings":rings.len()+modern_rings}));
+                plate_color, accent_color, json!({"border_rings":rings.len()+modern_rings,"screw_holes":self.screw_hole_count}));
         }
         let (accent, other_bodies) = accent_bodies
             .split_first()
@@ -263,8 +378,51 @@ impl Sign {
         Ok(json!({
             "wording": wording,
             "border_rings": rings.len() + modern_rings,
-            "border_pieces": border_pieces
+            "border_pieces": border_pieces,
+            "screw_holes": self.screw_hole_count
         }))
+    }
+
+    fn hole_directions(&self) -> Result<Vec<[f64; 2]>, PluginError> {
+        if self.screw_hole_count > 0 && !(1.0..=50.0).contains(&self.screw_hole_diameter) {
+            return Err(invalid("screw holes", "Enter a hole diameter between 1 and 50 mm"));
+        }
+        let positions = [self.c_screw_hole_1, self.c_screw_hole_2, self.c_screw_hole_3, self.c_screw_hole_4];
+        positions.get(..self.screw_hole_count)
+            .map(|positions| positions.iter().map(|position| position.direction()).collect())
+            .ok_or_else(|| invalid("screw holes", "Choose between zero and four holes"))
+    }
+
+    fn mounted_backing(
+        &self,
+        paths: clipper2_rust::PathsD,
+        directions: &[[f64; 2]],
+    ) -> Result<Vec<String>, PluginError> {
+        let radius = self.screw_hole_diameter / 2.0;
+        let (paths, tabs) = contour::mounting_tabs(paths, directions, radius)
+            .map_err(|error| invalid("screw holes", error))?;
+        self.extrude_backing(paths, &tabs)
+    }
+
+    fn extrude_backing(
+        &self,
+        paths: clipper2_rust::PathsD,
+        tabs: &[contour::MountingTab],
+    ) -> Result<Vec<String>, PluginError> {
+        let radius = self.screw_hole_diameter / 2.0;
+        let mut bodies = Vec::new();
+        for path in paths {
+            let plate = start_sketch(0.0)?;
+            let points: Vec<_> = path.iter().map(|point| [point.x, point.y]).collect();
+            run("sketch.line", json!({"points":points,"closed":true,"infer":false,"connect":false}))?;
+            let mut profile = None;
+            for tab in tabs.iter().filter(|tab| contour::contains(&path, tab.center)) {
+                run("sketch.circle.center", json!({"center":[tab.center.x,tab.center.y],"radius":radius,"connect":false}))?;
+                profile = Some([tab.anchor.x, tab.anchor.y]);
+            }
+            bodies.extend(extrude_profile(&plate, "Plate", self.thickness, profile)?);
+        }
+        Ok(bodies)
     }
 
     fn fitted_text(
@@ -272,6 +430,7 @@ impl Sign {
         wording: &str,
         font: &str,
         available: [f64; 2],
+        text_center: [f64; 2],
     ) -> Result<(Value, String), PluginError> {
         let sketch = start_sketch(self.thickness)?;
         let initial_height = available[1];
@@ -296,8 +455,8 @@ impl Sign {
                 "link": link,
                 "height": initial_height * scale,
                 "at": [
-                    -(low[0] + high[0]) * scale / 2.0,
-                    -(low[1] + high[1]) * scale / 2.0
+                    text_center[0] - (low[0] + high[0]) * scale / 2.0,
+                    text_center[1] - (low[1] + high[1]) * scale / 2.0
                 ]
             }),
         )?;
@@ -340,7 +499,7 @@ impl Sign {
                 "Increase plate dimensions or reduce outline/bridge width",
             ));
         }
-        let (sketch, link) = self.fitted_text(wording, font, available)?;
+        let (sketch, link) = self.fitted_text(wording, font, available, [0.0; 2])?;
         let geometry = run("sketch.inspect", json!({"sketch": sketch}))?;
         let paths = contour::backing(
             &geometry,
@@ -350,30 +509,36 @@ impl Sign {
             self.bridge_width,
         )
         .map_err(|e| invalid("h_backing", e))?;
-        if preview {
-            let accent_bodies = finish_and_extrude(&sketch, "Text", self.relief)?;
-            let mut plate_bodies = Vec::new();
-            // Keep each island and approximate only the backing's curved outline.
-            // Native linked lettering remains exact. Full-quality backing is used on Create Sign.
+        let directions = self.hole_directions()?;
+        let accent_bodies = finish_and_extrude(&sketch, "Text", self.relief)?;
+        let paths = if preview && directions.is_empty() {
+            // Simplify the viewport outline while keeping the linked text exact.
             let tolerance = (self.outline_width * 0.12).min(0.20);
-            let mut vertex_count = 0;
-            for path in &paths {
-                let simplified = clipper2_rust::simplify_path(path, tolerance, true);
-                let outline = if simplified.len() >= 3 && clipper2_rust::area(&simplified) > 1e-6 {
-                    &simplified
+            paths.into_iter().map(|path| {
+                let simplified = clipper2_rust::simplify_path(&path, tolerance, true);
+                if simplified.len() >= 3 && clipper2_rust::area(&simplified) > 1e-6 {
+                    simplified
                 } else {
                     path
-                };
-                let plate = start_sketch(0.0)?;
-                let points: Vec<_> = outline.iter().map(|p| [p.x, p.y]).collect();
-                vertex_count += points.len();
-                run("sketch.line", json!({"points":points,"closed":true,"infer":false,"connect":false}))?;
-                plate_bodies.extend(finish_and_extrude(&plate, "Plate", self.thickness)?);
-            }
+                }
+            }).collect()
+        } else {
+            paths
+        };
+        let vertex_count: usize = paths.iter().map(Vec::len).sum();
+        let plate_bodies = if directions.is_empty() {
+            self.extrude_backing(paths, &[])?
+        } else {
+            self.mounted_backing(paths, &directions)?
+        };
+        let backing_pieces = plate_bodies.len();
+        if preview {
             return preview_result(wording, "Contour", &plate_bodies, &accent_bodies,
-                plate_color, accent_color, json!({"backing_pieces":paths.len(),"outline_vertices":vertex_count}));
+                plate_color, accent_color, json!({
+                    "backing_pieces": backing_pieces, "outline_vertices": vertex_count,
+                    "screw_holes": directions.len()
+                }));
         }
-        let accent_bodies = finish_and_extrude(&sketch, "Text", self.relief)?;
         let (accent, others) = accent_bodies
             .split_first()
             .ok_or_else(|| invalid("wording", "No lettering bodies were created"))?;
@@ -383,28 +548,13 @@ impl Sign {
                 json!({"target":accent,"tools":others,"operation":"join","touching":"one_body"}),
             )?;
         }
-        let mut plate_bodies = Vec::new();
-        // One independent native sketch/extrusion per backing island.
-        for path in &paths {
-            let plate = start_sketch(0.0)?;
-            let points: Vec<_> = path.iter().map(|p| [p.x, p.y]).collect();
-            run(
-                "sketch.line",
-                json!({"points":points,"closed":true,"infer":false,"connect":false}),
-            )?;
-            plate_bodies.extend(finish_and_extrude(&plate, "Plate", self.thickness)?);
-        }
-        run(
-            "appearance.assign",
-            json!({"bodies":plate_bodies,"color":plate_color}),
-        )?;
-        run(
-            "appearance.assign",
-            json!({"bodies":[accent],"color":accent_color}),
-        )?;
-        Ok(
-            json!({"wording":wording,"backing":"Contour","backing_pieces":paths.len(),"outline_width":self.outline_width,"border_rings":0,"border_pieces":0}),
-        )
+        run("appearance.assign", json!({"bodies":plate_bodies,"color":plate_color}))?;
+        run("appearance.assign", json!({"bodies":[accent],"color":accent_color}))?;
+        Ok(json!({
+            "wording":wording, "backing":"Contour", "backing_pieces":backing_pieces,
+            "outline_width":self.outline_width, "border_rings":0, "border_pieces":0,
+            "screw_holes":directions.len()
+        }))
     }
 
     fn rectangle(&self, inset: f64, radius: f64) -> Result<(), PluginError> {
@@ -486,13 +636,23 @@ fn finish_and_extrude(
     name: &str,
     distance: f64,
 ) -> Result<Vec<String>, PluginError> {
+    extrude_profile(sketch, name, distance, None)
+}
+
+fn extrude_profile(
+    sketch: &Value,
+    name: &str,
+    distance: f64,
+    point: Option<[f64; 2]>,
+) -> Result<Vec<String>, PluginError> {
     run("sketch.finish", json!({}))?;
-    let result = run(
-        "solid.extrude",
-        json!({
-            "sketch": sketch, "operation": "new", "distance": distance, "body_name": name
-        }),
-    )?;
+    let mut args = json!({
+        "sketch": sketch, "operation": "new", "distance": distance, "body_name": name
+    });
+    if let Some(point) = point {
+        args["profiles"] = json!([{"point": point}]);
+    }
+    let result = run("solid.extrude", args)?;
     serde_json::from_value(result["created_bodies"].clone())
         .map_err(|error| invalid("extrude", error.to_string()))
 }

@@ -58,8 +58,8 @@ def check(cli, archive):
     assert schema["x-solidcraft-sections"] == "collapsible"
     assert [(field["x-solidcraft-section"], field["x-solidcraft-section-open"])
             for field in schema["properties"].values() if "x-solidcraft-section" in field] == [
-                ("Dimensions", True), ("Lettering", True), ("Backing & style", False), ("Colours", False)]
-    assert keys[keys.index("h_backing"):keys.index("h_backing")+4] == ["h_backing","h_outline_width","h_join_backing","h_bridge_width"]
+                ("Backing & style", True), ("Dimensions & mounting", True), ("Lettering", True), ("Colours", False)]
+    assert keys[:5] == ["h_backing", "i_border", "h_outline_width", "h_join_backing", "h_bridge_width"]
     options = border_options(declared)
     assert [option["const"] for option in options] == list(styles)
     with ZipFile(archive) as packaged:
@@ -176,6 +176,57 @@ def check(cli, archive):
             assert model["body_count"] == 2 and all(b["closed"] for b in model["bodies"]), model
             print(f"Passed colour selection: {colours}", flush=True)
 
+
+        for count, positions in [
+            (1, ["left"]),
+            (2, ["left", "right"]),
+            (3, ["top-left", "bottom-left", "right"]),
+            (4, ["top-left", "top-right", "bottom-left", "bottom-right"]),
+        ]:
+            diameter = 3.5
+            width, height, thickness = 63, 24, 0.8
+            reply, model = cli_steps(cli, directory, [
+                step("plugin.run", path=str(PACKAGE), approval=inspected["approval"],
+                     entry="create-sign", params={
+                         "b_plate_width": width, "a_plate_height": height,
+                         "c_plate_thickness": thickness, "i_border": "Capsule Frame",
+                         "c_screw_hole_count": count, "c_screw_hole_diameter": diameter,
+                         **{f"c_screw_hole_{index}": position
+                            for index, position in enumerate(positions, 1)},
+                     }),
+                step("inspect.measure"),
+            ])
+            assert reply["result"]["screw_holes"] == count, reply
+            assert model["body_count"] == 2, model
+            plate = next(body for body in model["bodies"] if body["name"] == "Plate")
+            expected_volume = (width * height - count * math.pi * (diameter / 2) ** 2) * thickness
+            assert plate["closed"] and math.isclose(plate["volume_mm3"], expected_volume, rel_tol=1e-5), plate
+            print(f"Passed {count} through-holes at {', '.join(positions)}")
+        for backing, joined in [("Rectangle", True), ("Contour", True), ("Contour", False)]:
+            params = dict(h_backing=backing, h_join_backing=joined, d_wording="A B",
+                          b_plate_width=90, a_plate_height=26, h_outline_width=2,
+                          c_screw_hole_count=2, c_screw_hole_placement="outside")
+            invocation = dict(path=str(PACKAGE), approval=inspected["approval"],
+                              entry="create-sign")
+            _, plain = cli_steps(cli, directory, [
+                step("plugin.run", **invocation, params={**params, "c_screw_hole_count": 0}),
+                step("inspect.measure"),
+            ])
+            for preview in (True, False):
+                reply, mounted = cli_steps(cli, directory, [
+                    step("plugin.run", **invocation, params=params, preview=preview),
+                    step("inspect.measure"),
+                ])
+                assert reply["result"]["screw_holes"] == 2, reply
+                assert all(body["closed"] for body in mounted["bodies"]), mounted
+                plates = [body for body in mounted["bodies"] if body["name"].startswith("Plate")]
+                plain_plates = [body for body in plain["bodies"] if body["name"].startswith("Plate")]
+                assert len(plates) == len(plain_plates), mounted
+                assert min(body["bbox"]["min"][0] for body in plates) < min(
+                    body["bbox"]["min"][0] for body in plain_plates), mounted
+                assert max(body["bbox"]["max"][0] for body in plates) > max(
+                    body["bbox"]["max"][0] for body in plain_plates), mounted
+            print(f"Passed exterior mounting tabs in {backing}, joined={joined}")
 
 
 def main():

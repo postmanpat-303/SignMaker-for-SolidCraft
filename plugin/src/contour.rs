@@ -323,3 +323,65 @@ pub fn backing(
     }
     Ok(result)
 }
+
+pub struct MountingTab {
+    pub anchor: PointD,
+    pub center: PointD,
+}
+
+pub fn contains(path: &PathD, point: PointD) -> bool {
+    path.iter().zip(path.iter().cycle().skip(1)).filter(|(a, b)| {
+        (a.y > point.y) != (b.y > point.y)
+            && point.x < a.x + (b.x - a.x) * (point.y - a.y) / (b.y - a.y)
+    }).count() % 2 == 1
+}
+
+pub fn mounting_tabs(
+    mut paths: PathsD,
+    directions: &[[f64; 2]],
+    hole_radius: f64,
+) -> Result<(PathsD, Vec<MountingTab>), String> {
+    let rim = hole_radius + 1.6;
+    let mut tabs: Vec<MountingTab> = Vec::new();
+    let mut outlines = Vec::new();
+    for &[x, y] in directions {
+        let length = x.hypot(y);
+        let (x, y) = (x / length, y / length);
+        let projection = |p: &PointD| p.x * x + p.y * y;
+        let extreme = paths.iter().flatten().map(projection).max_by(f64::total_cmp)
+            .ok_or("No backing available for mounting tabs")?;
+        // Midpoints on a flat outer edge let a side tab sit in the middle of that edge.
+        let anchor = paths.iter().flat_map(|path| path.iter().zip(path.iter().cycle().skip(1)))
+            .filter_map(|(a, b)| {
+                if (projection(a) - extreme).abs() > 0.0001 {
+                    return None;
+                }
+                Some(if (projection(b) - extreme).abs() <= 0.0001 {
+                    PointD::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0)
+                } else {
+                    *a
+                })
+            })
+            .min_by(|a, b| (a.y * x - a.x * y).abs().total_cmp(&(b.y * x - b.x * y).abs()))
+            .ok_or("Could not locate a backing edge for the tab")?;
+        let offset = rim + 0.5;
+        let center = PointD::new(anchor.x + x * offset, anchor.y + y * offset);
+        if tabs.iter().any(|tab| dist2(tab.center, center) < (2.0 * rim).powi(2)) {
+            return Err("Move the mounting tabs farther apart or use a smaller hole diameter".into());
+        }
+        outlines.extend(inflate_paths_d(
+            &vec![vec![anchor, center]], rim, JoinType::Round, EndType::Round,
+            2.0, PRECISION, TOLERANCE,
+        ));
+        tabs.push(MountingTab { anchor, center });
+    }
+    let original_count = paths.len();
+    paths.extend(outlines);
+    let mounted = outside(union_subjects_d(&paths, FillRule::NonZero, PRECISION));
+    if mounted.len() > original_count || tabs.iter().any(|tab| {
+        !mounted.iter().any(|path| contains(path, tab.center) && contains(path, tab.anchor))
+    }) {
+        return Err("Could not attach the mounting tabs to the backing".into());
+    }
+    Ok((mounted, tabs))
+}

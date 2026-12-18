@@ -1,7 +1,7 @@
 {
   "id": "sign-maker",
   "name": "Sign Maker",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Create editable two-colour signs with Follow text backing, fitted lettering, scalable borders and live 3D preview. By Del (postmanpat).",
   "capabilities": [
     "commands@0.1"
@@ -32,60 +32,6 @@
           "type": "object",
           "x-solidcraft-submit-label": "Create Sign",
           "properties": {
-            "b_plate_width": {
-              "type": "number",
-              "title": "Width",
-              "default": 63,
-              "minimum": 5,
-              "maximum": 1000,
-              "unit": "mm",
-              "x-solidcraft-section": "Dimensions",
-              "x-solidcraft-section-open": true
-            },
-            "a_plate_height": {
-              "type": "number",
-              "title": "Height",
-              "default": 15,
-              "minimum": 5,
-              "maximum": 1000,
-              "unit": "mm"
-            },
-            "c_plate_thickness": {
-              "type": "number",
-              "title": "Thickness",
-              "default": 0.8,
-              "minimum": 0.2,
-              "maximum": 100,
-              "unit": "mm"
-            },
-            "d_wording": {
-              "type": "string",
-              "title": "Text",
-              "default": "Welcome",
-              "x-solidcraft-section": "Lettering",
-              "x-solidcraft-section-open": true
-            },
-            "e_font_family": {
-              "type": "string",
-              "title": "Font",
-              "description": "Type part of an installed font name, then select a match.",
-              "x-solidcraft-font": true,
-              "default": "Liberation Sans"
-            },
-            "f_bold": {
-              "type": "boolean",
-              "title": "Bold",
-              "description": "If SolidCraft says the selected font has no bold face, turn Bold off or choose another font.",
-              "default": false
-            },
-            "g_font_height": {
-              "type": "number",
-              "title": "Font height (0 = auto)",
-              "default": 0,
-              "minimum": 0,
-              "maximum": 1000,
-              "unit": "mm"
-            },
             "h_backing": {
               "type": "string",
               "title": "Shape",
@@ -102,57 +48,11 @@
                 }
               ],
               "x-solidcraft-section": "Backing & style",
-              "x-solidcraft-section-open": false
-            },
-            "h_outline_width": {
-              "type": "number",
-              "title": "Outline width",
-              "description": "Width of backing around the letters.",
-              "default": 2,
-              "minimum": 0.5,
-              "maximum": 30,
-              "unit": "mm",
-              "x-solidcraft-visible-when": {
-                "field": "h_backing",
-                "eq": "Contour"
-              }
-            },
-            "h_join_backing": {
-              "type": "boolean",
-              "title": "Join pieces",
-              "description": "Connect letters, dots and words into one backing.",
-              "default": true,
-              "x-solidcraft-visible-when": {
-                "field": "h_backing",
-                "eq": "Contour"
-              }
-            },
-            "h_bridge_width": {
-              "type": "number",
-              "title": "Join width (0 = auto)",
-              "description": "0 makes broad, centred joins between words automatically. Set a width in mm for manual control.",
-              "default": 0,
-              "minimum": 0,
-              "maximum": 20,
-              "unit": "mm",
-              "x-solidcraft-visible-when": {
-                "all": [
-                  {
-                    "field": "h_backing",
-                    "eq": "Contour"
-                  },
-                  {
-                    "not": {
-                      "field": "h_join_backing",
-                      "eq": false
-                    }
-                  }
-                ]
-              }
+              "x-solidcraft-section-open": true
             },
             "i_border": {
               "type": "string",
-              "title": "Border",
+              "title": "Border style",
               "default": "None",
               "oneOf": [
                 {
@@ -236,7 +136,350 @@
                   "field": "h_backing",
                   "eq": "Contour"
                 }
+              },
+              "description": "Choose a border for rectangular signs. Preview the style on the sign."
+            },
+            "h_outline_width": {
+              "type": "number",
+              "title": "Outline width",
+              "description": "Width of backing around the letters.",
+              "default": 2,
+              "minimum": 0.5,
+              "maximum": 30,
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "field": "h_backing",
+                "eq": "Contour"
               }
+            },
+            "h_join_backing": {
+              "type": "boolean",
+              "title": "Join pieces",
+              "description": "Connect letters, dots and words into one backing.",
+              "default": true,
+              "x-solidcraft-visible-when": {
+                "field": "h_backing",
+                "eq": "Contour"
+              }
+            },
+            "h_bridge_width": {
+              "type": "number",
+              "title": "Join width (0 = auto)",
+              "description": "0 makes broad, centred joins between words automatically. Set a width in mm for manual control.",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 20,
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "h_backing",
+                    "eq": "Contour"
+                  },
+                  {
+                    "not": {
+                      "field": "h_join_backing",
+                      "eq": false
+                    }
+                  }
+                ]
+              }
+            },
+            "b_plate_width": {
+              "type": "number",
+              "title": "Width",
+              "default": 63,
+              "minimum": 5,
+              "maximum": 1000,
+              "unit": "mm",
+              "x-solidcraft-section": "Dimensions & mounting",
+              "x-solidcraft-section-open": true
+            },
+            "a_plate_height": {
+              "type": "number",
+              "title": "Height",
+              "default": 15,
+              "minimum": 5,
+              "maximum": 1000,
+              "unit": "mm"
+            },
+            "c_plate_thickness": {
+              "type": "number",
+              "title": "Thickness",
+              "default": 0.8,
+              "minimum": 0.2,
+              "maximum": 100,
+              "unit": "mm"
+            },
+            "c_screw_hole_count": {
+              "type": "integer",
+              "title": "Screw holes (0 = off)",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 4
+            },
+            "c_screw_hole_placement": {
+              "type": "string",
+              "title": "Screw hole placement",
+              "default": "inside",
+              "oneOf": [
+                {
+                  "const": "inside",
+                  "title": "Inside plate"
+                },
+                {
+                  "const": "outside",
+                  "title": "Outside on mounting tabs"
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "field": "h_backing",
+                    "eq": "Rectangle"
+                  },
+                  {
+                    "field": "c_screw_hole_count",
+                    "in": [
+                      1,
+                      2,
+                      3,
+                      4
+                    ]
+                  }
+                ]
+              }
+            },
+            "c_screw_hole_diameter": {
+              "type": "number",
+              "title": "Screw hole diameter",
+              "default": 3.5,
+              "minimum": 1,
+              "maximum": 50,
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "field": "c_screw_hole_count",
+                "in": [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              }
+            },
+            "c_screw_hole_1": {
+              "type": "string",
+              "title": "Hole 1 position",
+              "default": "left",
+              "oneOf": [
+                {
+                  "const": "left",
+                  "title": "Left"
+                },
+                {
+                  "const": "right",
+                  "title": "Right"
+                },
+                {
+                  "const": "top",
+                  "title": "Top"
+                },
+                {
+                  "const": "bottom",
+                  "title": "Bottom"
+                },
+                {
+                  "const": "top-left",
+                  "title": "Top left"
+                },
+                {
+                  "const": "top-right",
+                  "title": "Top right"
+                },
+                {
+                  "const": "bottom-left",
+                  "title": "Bottom left"
+                },
+                {
+                  "const": "bottom-right",
+                  "title": "Bottom right"
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "field": "c_screw_hole_count",
+                "in": [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              }
+            },
+            "c_screw_hole_2": {
+              "type": "string",
+              "title": "Hole 2 position",
+              "default": "right",
+              "oneOf": [
+                {
+                  "const": "left",
+                  "title": "Left"
+                },
+                {
+                  "const": "right",
+                  "title": "Right"
+                },
+                {
+                  "const": "top",
+                  "title": "Top"
+                },
+                {
+                  "const": "bottom",
+                  "title": "Bottom"
+                },
+                {
+                  "const": "top-left",
+                  "title": "Top left"
+                },
+                {
+                  "const": "top-right",
+                  "title": "Top right"
+                },
+                {
+                  "const": "bottom-left",
+                  "title": "Bottom left"
+                },
+                {
+                  "const": "bottom-right",
+                  "title": "Bottom right"
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "field": "c_screw_hole_count",
+                "in": [
+                  2,
+                  3,
+                  4
+                ]
+              }
+            },
+            "c_screw_hole_3": {
+              "type": "string",
+              "title": "Hole 3 position",
+              "default": "top",
+              "oneOf": [
+                {
+                  "const": "left",
+                  "title": "Left"
+                },
+                {
+                  "const": "right",
+                  "title": "Right"
+                },
+                {
+                  "const": "top",
+                  "title": "Top"
+                },
+                {
+                  "const": "bottom",
+                  "title": "Bottom"
+                },
+                {
+                  "const": "top-left",
+                  "title": "Top left"
+                },
+                {
+                  "const": "top-right",
+                  "title": "Top right"
+                },
+                {
+                  "const": "bottom-left",
+                  "title": "Bottom left"
+                },
+                {
+                  "const": "bottom-right",
+                  "title": "Bottom right"
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "field": "c_screw_hole_count",
+                "in": [
+                  3,
+                  4
+                ]
+              }
+            },
+            "c_screw_hole_4": {
+              "type": "string",
+              "title": "Hole 4 position",
+              "default": "bottom",
+              "oneOf": [
+                {
+                  "const": "left",
+                  "title": "Left"
+                },
+                {
+                  "const": "right",
+                  "title": "Right"
+                },
+                {
+                  "const": "top",
+                  "title": "Top"
+                },
+                {
+                  "const": "bottom",
+                  "title": "Bottom"
+                },
+                {
+                  "const": "top-left",
+                  "title": "Top left"
+                },
+                {
+                  "const": "top-right",
+                  "title": "Top right"
+                },
+                {
+                  "const": "bottom-left",
+                  "title": "Bottom left"
+                },
+                {
+                  "const": "bottom-right",
+                  "title": "Bottom right"
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "field": "c_screw_hole_count",
+                "in": [
+                  4
+                ]
+              }
+            },
+            "d_wording": {
+              "type": "string",
+              "title": "Text",
+              "default": "Welcome",
+              "x-solidcraft-section": "Lettering",
+              "x-solidcraft-section-open": true
+            },
+            "e_font_family": {
+              "type": "string",
+              "title": "Font",
+              "description": "Type part of an installed font name, then select a match.",
+              "x-solidcraft-font": true,
+              "default": "Liberation Sans"
+            },
+            "f_bold": {
+              "type": "boolean",
+              "title": "Bold",
+              "description": "If SolidCraft says the selected font has no bold face, turn Bold off or choose another font.",
+              "default": false
+            },
+            "g_font_height": {
+              "type": "number",
+              "title": "Font height (0 = auto)",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 1000,
+              "unit": "mm"
             },
             "j_relief": {
               "type": "number",

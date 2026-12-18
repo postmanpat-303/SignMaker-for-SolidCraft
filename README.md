@@ -2,11 +2,17 @@
 
 Create editable two-colour signs directly in SolidCraft. Choose your wording, font, backing, border, dimensions and colours.
 
-**[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.0](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.0/sign-maker-0.5.0.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
+**[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.1](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.1/sign-maker-0.5.1.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
 
 [![Sign Maker v0.5.0 — illustrative Follow text and bordered print renders](docs/sign-maker-v0.5.0-cover.jpg)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
 
-## New in v0.5.0 — Follow text
+## New in v0.5.1
+
+Add up to four screw holes with a shared diameter and individual positions. Rectangle signs support holes inside the plate or on external mounting tabs. Follow Text signs use tabs attached to the shaped backing. **Backing & style** opens at the top of the dialog, with **Border style** visible for rectangular signs.
+
+![Follow Text sign with external screw tabs in SolidCraft](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.1/sign-maker-v0.5.1-mounting-tabs.png)
+
+## Follow text backing
 
 Instead of a rectangular plate, make the backing follow the shape of the letters. Adjust the outline width, join separate letters and words automatically, or leave them as separate pieces.
 
@@ -34,7 +40,7 @@ Requires SolidCraft 0.66.0 or newer. No file or network permissions are requeste
 
 ## Source and build
 
-The native Rust/WebAssembly plugin source and instructions are in [plugin/](plugin/README.md). All 32 CLI checks passed on SolidCraft 0.66.0; the live 3D preview was also tested in the Windows desktop app.
+The native Rust/WebAssembly plugin source and instructions are in [plugin/](plugin/README.md). All 39 automated cases passed in SolidCraft 0.66.0. The external tabs, backing switch and live preview were also tested in the Windows desktop app.
 
 ## Legacy standalone app
 

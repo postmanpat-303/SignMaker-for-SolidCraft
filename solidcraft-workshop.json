@@ -3,10 +3,10 @@
   "id": "sign-maker",
   "name": "Sign Maker",
   "kind": "plugin",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "licence": "MIT",
   "min_app_version": "0.66.0",
-  "summary": "Create editable two-colour signs with Follow text backing, automatic word joins, fitted raised lettering, decorative borders and live 3D preview.",
+  "summary": "Create editable two-colour signs with Follow Text backing, decorative borders, screw holes and external mounting tabs.",
   "description": "README.md",
   "category": "generators",
   "tags": [
@@ -28,11 +28,11 @@
   ],
   "files": [
     {
-      "asset": "sign-maker-0.5.0.zip",
+      "asset": "sign-maker-0.5.1.zip",
       "role": "package"
     },
     {
-      "asset": "sign-maker-v0.5.0-cover.jpg",
+      "asset": "sign-maker-v0.5.1-mounting-tabs.png",
       "role": "image"
     },
     {
