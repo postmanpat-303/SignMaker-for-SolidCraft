@@ -1,6 +1,6 @@
-# Sign Maker for SolidCraft
+# Sign Maker Plugin for SolidCraft
 
-Create editable two-colour signs directly in SolidCraft. Choose your wording, font, backing, border, dimensions and colours.
+Design editable two-colour signs in the SolidCraft desktop app. Add raised lettering, a rectangular or text-shaped backing, screw tabs and embedded magnet pockets.
 
 **[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.3](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.3/sign-maker-0.5.3.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
 
@@ -38,7 +38,7 @@ Instead of a rectangular plate, make the backing follow the shape of the letters
 
 The three gallery examples above are rendered from actual SolidCraft models generated with the released plugin. The main cover is an illustrative print render.
 
-## Install or update
+## Install or update the SolidCraft plugin
 
 1. Download the plugin ZIP above and leave it zipped.
 2. In SolidCraft, open **Preferences → Plugins → Install plugin…** and select the ZIP. Confirm replacement if updating.
