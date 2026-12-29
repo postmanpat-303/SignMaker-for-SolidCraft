@@ -32,15 +32,19 @@
       "role": "package"
     },
     {
-      "path": "docs/sign-maker-v0.5.3-cover.png",
+      "path": "docs/sign-maker-v0.5.4-studio.png",
+      "role": "image"
+    },
+    {
+      "path": "docs/sign-maker-v0.5.4-coffee.png",
+      "role": "image"
+    },
+    {
+      "path": "docs/sign-maker-v0.5.4-pockets.png",
       "role": "image"
     },
     {
       "asset": "sign-maker-v0.5.3-rounded-tab-example.png",
-      "role": "image"
-    },
-    {
-      "asset": "sign-maker-v0.5.3-magnet-pocket-section.png",
       "role": "image"
     },
     {

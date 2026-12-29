@@ -4,7 +4,7 @@ Design editable two-colour signs in the SolidCraft desktop app. Add raised lette
 
 **[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.4](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.4/sign-maker-0.5.4.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
 
-[![Sign Maker v0.5.3 cover showing curved screw tabs and embedded disc magnets](docs/sign-maker-v0.5.3-cover.png)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
+[![Three-line Maker Studio plaque in Georgia and Arial Black with an Art Deco border and curved screw tabs](docs/sign-maker-v0.5.4-studio.png)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
 
 ## New in v0.5.4
 
@@ -13,6 +13,16 @@ Design editable two-colour signs in the SolidCraft desktop app. Add raised lette
 - Fit a 10 mm magnet on a 12 mm wide plate without a false clearance warning.
 
 See the [lettering controls](plugin/README.md#fit-up-to-three-lines) and [Blood verification results](core/README.md).
+
+### Made in SolidCraft with v0.5.4
+
+The 150 × 82 mm Maker Studio plaque above uses Georgia for the first and third lines and Arial Black for the middle line. The curved screw tabs extend beyond the plate.
+
+| Two fonts on a Follow Text backing | Five magnet pockets in section |
+| --- | --- |
+| ![Coffee Club in Georgia and Arial Black with a teal outline](docs/sign-maker-v0.5.4-coffee.png) | ![Section through a 68 by 36 mm plate showing four corner pockets and one central pocket](docs/sign-maker-v0.5.4-pockets.png) |
+
+The blue section cuts through the plate at Z 2.5 mm to show the enclosed pockets for five 10 × 3 mm magnets.
 
 ## Features added in v0.5.3
 
@@ -44,7 +54,7 @@ Instead of a rectangular plate, make the backing follow the shape of the letters
 | --- | --- | --- |
 | ![Navy and cyan](docs/follow-text-gaming-room.jpg) | ![Charcoal and amber](docs/follow-text-workshop.jpg) | ![Forest green and ivory](docs/follow-text-failte.jpg) |
 
-The three gallery examples above are rendered from actual SolidCraft models generated with the released plugin. The main cover is an illustrative print render.
+The three gallery examples above are rendered from actual SolidCraft models generated with the released plugin. The cover and both v0.5.4 views are direct SolidCraft snapshots.
 
 ## Install or update the SolidCraft plugin
 
