@@ -64,19 +64,55 @@ impl Signs {
         })
     }
 
-    pub fn choices(&self) -> Result<String, PluginError> {
+    // A normal edit dialog starts with live preview. forms.open would force
+    // Preview off. The hook supplies saved values until the user edits them.
+    pub fn edit_fields(&self, inputs: &Value) -> Result<String, PluginError> {
         let rows = timeline()?;
         let active = active_component()?;
         let mut choices = Vec::new();
+        let mut selected = None;
+        let id = inputs["sign_id"].as_str().unwrap_or("");
         for sign in self.signs.iter().rev() {
             if sign.component == active && sign.range(&rows).is_some() {
-                choices.push(json!({"const":sign.id()?,"title":sign.label()?}));
+                let key = sign.id()?;
+                if id == key || (id.is_empty() && choices.is_empty()) {
+                    selected = Some(sign);
+                }
+                choices.push(json!({"const":key,"title":sign.label()?}));
             }
         }
+        let mut patch = json!({"loaded_sign":{"visible":false}});
         if choices.is_empty() {
-            return Ok(json!({"sign_id":{"choices":[{"const":"","title":"No editable signs"}],"default":"","enabled":false,"hint":"Create a sign or activate the component containing it."}}).to_string());
+            patch["sign_id"] = json!({"choices":[{"const":"","title":"No editable signs"}],"default":"","enabled":false,"hint":"Create a sign or activate the component containing it."});
+        } else if id.is_empty() && choices.len() > 1 {
+            if choices.len() < 256 {
+                choices.insert(0, json!({"const":"","title":"Choose a sign"}));
+                patch["sign_id"] = json!({"choices":choices,"default":""});
+            } else {
+                patch["sign_id"] = json!({"choices":choices});
+            }
+        } else if let Some(sign) = selected {
+            let key = sign.id()?;
+            // SolidCraft retains user edits across hook replies. Lock the target
+            // so changing signs cannot transfer edits to another sign.
+            patch["sign_id"] = json!({"choices":choices,"default":key,"enabled":false});
+            patch["loaded_sign"]["value"] = json!(key);
+            // During submission the form already contains the edited values.
+            // Avoid restoring an optional line that the user deliberately cleared.
+            if inputs["loaded_sign"].as_str().unwrap_or("").is_empty() {
+                if let Some(settings) = sign.settings.as_object() {
+                    for (name, value) in settings {
+                        patch[name] = json!({"default":value});
+                    }
+                }
+            }
+        } else {
+            return Err(invalid(
+                "sign_id",
+                "Reopen Edit Sign to select an available sign.",
+            ));
         }
-        Ok(json!({"sign_id":{"default":choices[0]["const"],"choices":choices}}).to_string())
+        Ok(patch.to_string())
     }
 
     pub fn selected(&self, params: &Value, rows: &[u64]) -> Result<&SavedSign, PluginError> {

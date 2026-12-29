@@ -8,7 +8,9 @@ Design editable two-colour signs, keyrings and garden markers in the SolidCraft 
 
 ## Local v0.5.8 preview
 
-Choose **Edit Sign**, pick a sign from the active component, then **Open Settings**. Change the lettering or dimensions and click **Apply**. Earlier versions saved only the last sign. [Editing and compatibility](plugin/README.md#edit-a-saved-sign)
+Choose **Edit Sign**. A single sign opens automatically. If there are several, choose one from the dropdown. Preview starts on. Change the lettering or dimensions and click **Apply Changes**. Earlier versions saved only the last sign. [Editing and compatibility](plugin/README.md#edit-a-saved-sign)
+
+> **Seeing a red ghost of the old sign?** In SolidCraft 0.76, go to **Preferences → Graphics** and uncheck **Show removed material in red**. Leave **Preview** on in Edit Sign. This preference also hides the red removal tint in other CAD previews. Turn it back on whenever you need that feedback.
 
 ## New in v0.5.7
 

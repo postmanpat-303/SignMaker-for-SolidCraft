@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 wit_bindgen::generate!({ path: "wit", world: "command-dialog-plugin" });
 
 use craft::plugin::{
-    commands, forms,
+    commands,
     types::{FieldFailure, PluginError},
 };
 use exports::craft::plugin::entry::Guest;
@@ -92,6 +92,8 @@ enum RingSide {
 #[derive(Deserialize)]
 #[serde(default)]
 struct Sign {
+    #[serde(skip)]
+    edit_preview: bool,
     sign_type: SignType,
     ring_side: RingSide,
     ring_diameter: f64,
@@ -196,6 +198,7 @@ impl HolePosition {
 impl Default for Sign {
     fn default() -> Self {
         Self {
+            edit_preview: false,
             sign_type: SignType::Sign,
             ring_side: RingSide::Left,
             ring_diameter: 5.0,
@@ -266,17 +269,23 @@ impl Border {
 
 impl Guest for Plugin {
     fn execute(entry: String, params: String) -> Result<String, PluginError> {
-        let settings = serde_json::from_str(&params)
+        let settings: Value = serde_json::from_str(&params)
             .map_err(|error| invalid("inputs", error.to_string()))?;
         match entry.as_str() {
             "edit-sign" => {
-                let signs = Signs::load()?;
-                let saved = signs.selected(&settings, &timeline()?)?;
-                let id = saved.id()?;
-                let mut settings = saved.settings.clone();
-                settings["sign_id"] = json!(id);
-                forms::open("apply-sign-changes", &settings.to_string())?;
-                Ok(json!({"sign_id": id}).to_string())
+                let mut settings: Value = settings;
+                let id = settings["sign_id"].as_str().unwrap_or("");
+                if id.is_empty() {
+                    if run("plugin.preview", json!({}))?["preview"] == true {
+                        return Ok("{}".into());
+                    }
+                    return Err(invalid("sign_id", "No editable sign selected. Choose a sign first."));
+                }
+                if settings["loaded_sign"] != id {
+                    return Err(invalid("sign_id", "Reopen Edit Sign to load this sign's settings."));
+                }
+                if let Some(fields) = settings.as_object_mut() { fields.remove("loaded_sign"); }
+                save_sign(settings, true).map(|result| result.to_string())
             }
             "create-sign" | "apply-sign-changes" => {
                 save_sign(settings, entry == "apply-sign-changes").map(|result| result.to_string())
@@ -289,7 +298,9 @@ impl Guest for Plugin {
 impl dialog_provider::Guest for Plugin {
     fn update_fields(entry: String, values: String) -> Result<String, PluginError> {
         if entry == "edit-sign" {
-            return Signs::load()?.choices();
+            let inputs: Value = serde_json::from_str(&values)
+                .map_err(|error| invalid("inputs", error.to_string()))?;
+            return Signs::load()?.edit_fields(&inputs);
         }
         let sign: Sign = serde_json::from_str(&values)
             .map_err(|error| invalid("inputs", error.to_string()))?;
@@ -364,7 +375,7 @@ fn save_sign(mut settings: Value, editing: bool) -> Result<Value, PluginError> {
             }
         }
     }
-    let sign: Sign = serde_json::from_value(settings.clone())
+    let mut sign: Sign = serde_json::from_value(settings.clone())
         .map_err(|error| invalid("inputs", error.to_string()))?;
     let preview = run("plugin.preview", json!({}))?["preview"] == true;
     if preview && !editing {
@@ -374,6 +385,7 @@ fn save_sign(mut settings: Value, editing: bool) -> Result<Value, PluginError> {
     let mut signs = Signs::load()?;
     if editing {
         signs.remove_selected(&settings, &mut previous)?;
+        sign.edit_preview = preview;
     }
 
     let mut result = sign.create()?;
@@ -390,6 +402,12 @@ fn save_sign(mut settings: Value, editing: bool) -> Result<Value, PluginError> {
 }
 
 impl Sign {
+    // SolidCraft colours new bodies from their appearance, but tints changed
+    // bodies by name. Use unique names only in the discarded edit preview.
+    fn plate_name(&self) -> &'static str {
+        if self.edit_preview { "Sign preview plate" } else { "Plate" }
+    }
+
     fn create(mut self) -> Result<Value, PluginError> {
         if self.sign_type != SignType::Sign {
             self.backing = Backing::Rectangle;
@@ -533,7 +551,7 @@ impl Sign {
                 )?;
             }
             let plate_profile = (!holes.is_empty()).then_some(text_center);
-            extrude_profile(&plate, "Plate", self.thickness, plate_profile)?
+            extrude_profile(&plate, self.plate_name(), self.thickness, plate_profile)?
         };
         if let Some(pockets) = &magnets {
             for &[x, y] in &pockets.centers {
@@ -565,7 +583,7 @@ impl Sign {
         };
         let border_pieces = rings.len() + segments;
         self.fitted_text(&sketch, wording, font, available, text_center)?;
-        let accent_bodies = extrude_text(&sketch, self.relief)?;
+        let accent_bodies = extrude_text(&sketch, self.relief, self.edit_preview)?;
         let mut result = json!({
             "wording": full_text, "border_rings": rings.len() + modern_rings,
             "border_pieces": border_pieces, "screw_holes": self.screw_hole_count
@@ -798,7 +816,7 @@ impl Sign {
                 run("sketch.circle.center", json!({"center":[tab.center.x,tab.center.y],"radius":radius,"connect":false}))?;
                 profile = Some([tab.anchor.x, tab.anchor.y]);
             }
-            bodies.extend(extrude_profile(&plate, "Plate", self.thickness, profile)?);
+            bodies.extend(extrude_profile(&plate, self.plate_name(), self.thickness, profile)?);
         }
         Ok((bodies, splines))
     }
@@ -914,7 +932,7 @@ impl Sign {
             outline(quality)
         }).map_err(|e| invalid("h_backing", e))?;
         let directions = self.hole_directions()?;
-        let accent_bodies = extrude_text(&sketch, self.relief)?;
+        let accent_bodies = extrude_text(&sketch, self.relief, self.edit_preview)?;
         let paths = if quality == Quality::Standard && preview && directions.is_empty() {
             // Simplify the viewport outline while keeping the linked text exact.
             let tolerance = (self.outline_width * 0.12).min(0.20);
@@ -1027,10 +1045,10 @@ fn preview_result(
     Ok(result)
 }
 
-fn extrude_text(sketch: &Value, distance: f64) -> Result<Vec<String>, PluginError> {
+fn extrude_text(sketch: &Value, distance: f64, edit_preview: bool) -> Result<Vec<String>, PluginError> {
     // Group disconnected profiles directly, without a disjoint Boolean join.
     let bodies = extrude(sketch, json!({
-        "distance": distance, "body_name": "Text", "touching": "one_body"
+        "distance": distance, "body_name": if edit_preview { "Sign preview text" } else { "Text" }, "touching": "one_body"
     }))?;
     if bodies.len() != 1 {
         return Err(invalid("wording", "Expected one raised lettering body"));

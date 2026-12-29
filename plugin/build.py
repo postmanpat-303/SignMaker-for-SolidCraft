@@ -30,8 +30,7 @@ def step(command, **params):
 
 
 def border_options(manifest):
-    entry = manifest["runtime"]["entries"][0]
-    return entry["input_schema"]["properties"]["i_border"]["oneOf"]
+    return manifest["$defs"]["i_border"]["oneOf"]
 
 
 def check_raised_text(model, document):
@@ -144,6 +143,21 @@ def check_edit_selection(cli, directory, invocation):
         assert rejected.returncode and expected in rejected.stderr, rejected.stderr
     print("Passed earlier sign edit, unchanged second sign, stale form and missing feature checks")
 
+    # Exercise the actual ribbon entry, including the saved-value hook.
+    edit = dict(invocation, entry="edit-sign")
+    select = dict(sign_id=one["result"]["sign_id"], d_wording="Ash")
+    preview = step("plugin.run", **edit, params=select, preview=True)
+    reply, shown = cli_steps(cli, directory, [first, preview, measure])[-2:]
+    assert reply["result"]["preview"] and reply["result"]["wording"] == "Ash"
+    assert {b["name"] for b in shown["bodies"]} == {"Sign preview plate", "Sign preview text"}
+    update = step("plugin.run", **edit, params=select)
+    reply, after, actual = cli_steps(cli, directory, create + [update, storage, measure])[-3:]
+    other, new = after["document"]["signs"]
+    assert other == untouched and new["settings"]["d_wording"] == "Ash"
+    assert new["settings"]["b_plate_width"] == 90 and "loaded_sign" not in new["settings"]
+    assert actual["body_count"] == 4 and all("preview" not in b["name"] for b in actual["bodies"])
+    print("Passed live Edit Sign preview, stored width, colour bodies and committed names")
+
 
 def check(cli, archive):
     styles = {
@@ -164,21 +178,24 @@ def check(cli, archive):
     create, launch_edit, apply_edit = declared["runtime"]["entries"]
     assert launch_edit["name"] == "edit-sign"
     assert apply_edit["input_schema"]["x-solidcraft-submit-label"] == "Apply Changes"
-    assert {key: value for key, value in apply_edit["input_schema"]["properties"].items()
-            if key != "sign_id"} == create["input_schema"]["properties"]
+    for entry in (create, launch_edit, apply_edit):
+        for key in declared["$defs"]:
+            assert entry["input_schema"]["properties"][key]["$ref"] == "#/$defs/" + key
+    assert "x-solidcraft-preview" not in launch_edit["input_schema"]
     assert "x-solidcraft-preview" not in declared["runtime"]["entries"][0]["input_schema"]
     assert "solid.combine" not in declared["runtime"]["commands"]
     assert "plugin.preview" in declared["runtime"]["commands"]
     schema = declared["runtime"]["entries"][0]["input_schema"]
     assert schema["x-solidcraft-field-order"] == "declared"
     keys = list(schema["properties"])
+    assert keys == list(declared["$defs"])
     assert schema["x-solidcraft-sections"] == "collapsible"
     assert [(field["x-solidcraft-section"], field["x-solidcraft-section-open"])
-            for field in schema["properties"].values() if "x-solidcraft-section" in field] == [
+            for field in declared["$defs"].values() if "x-solidcraft-section" in field] == [
                 ("Backing & style", True), ("Dimensions & mounting", True),
                 ("Embedded magnets", False), ("Lettering", True), ("Colours", False)]
     assert keys[:6] == ["sign_type", "h_backing", "i_border", "h_outline_width", "h_join_backing", "h_bridge_width"]
-    quality = schema["properties"]["h_contour_quality"]
+    quality = declared["$defs"]["h_contour_quality"]
     assert quality["enum"] == ["Automatic", "Standard", "Fine", "Smooth"]
     assert quality["default"] == "Automatic"
     assert quality["x-solidcraft-visible-when"] == {"field": "h_backing", "eq": "Contour"}

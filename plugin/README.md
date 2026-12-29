@@ -42,12 +42,18 @@ Choose **Left**, **Centre** or **Right** alignment and set the gap between outli
 ## Edit a saved sign
 
 1. Activate the component containing the sign. Finish any sketch and move the timeline marker to the end.
-2. On the Model ribbon choose **Edit Sign**. Pick a sign by its first line, type and feature number. The most recently created or edited sign appears first.
-3. Choose **Open Settings**, change the fields, then click **Apply**. Use **Undo** to restore the previous sign. If you change the document while the form is open, review the fields before applying again.
+2. On the Model ribbon choose **Edit Sign**. If the component contains one editable sign, it opens automatically. Otherwise choose a sign by its first line, type and feature number. The selection locks while you edit. Cancel and reopen to choose another sign.
+3. **Preview** starts on. Check the lettering and colours, then click **Apply Changes**. **Cancel** leaves the sign untouched. **Undo** restores the previous sign after applying.
+
+> **Seeing a red ghost of the old sign?** In SolidCraft 0.76, go to **Preferences → Graphics** and uncheck **Show removed material in red**. Leave **Preview** on in Edit Sign. This preference also hides the red removal tint in other CAD previews. Turn it back on whenever you need that feedback.
+
+SolidCraft shows removed material as a translucent overlay while previewing a replacement. It disappears when you apply or cancel. If you still see a second solid sign afterwards, check whether you have two signs at the same origin before making further changes.
 
 The plugin replaces only the selected sign and appends its new features to the timeline. Its number changes after each edit. The sign's generated features must still be together. If replacement would remove other features or break dependent operations or joints, use the native SolidCraft features instead.
 
 The design stores settings for up to 256 signs. In designs from v0.5.3 through v0.5.7 only the most recent saved sign has settings to recover. Creating or editing a sign upgrades the settings format when the design is saved. Keep a copy of the original file if you need to use an older plugin. Editing artwork from the experimental SVG build is unsupported.
+
+## Border styles
 
 | Border | Shape |
 | --- | --- |
