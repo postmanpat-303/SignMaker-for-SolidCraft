@@ -1,0 +1,30 @@
+namespace signmaker
+
+test "keyring exact fit and mirrored text" {
+    let left = keyring(13.5, 7.0, 3.0, false)
+    let right = keyring(13.5, 7.0, 3.0, true)
+    assert left.len() == 6 && right.len() == 6
+    assert left[0] == -3.25 && left[1] == 0.0 && right[0] == 3.25
+    assert left[2] == -0.25 && left[4] == 4.75
+    assert right[2] == -4.75 && right[4] == 0.25
+    assert left[3] == -1.5 && left[5] == 1.5
+}
+
+test "keyring needs two walls and enough text width" {
+    assert keyring(18.499, 12.0, 8.0, true).is_empty()
+    assert keyring(18.5, 11.999, 8.0, false).is_empty()
+    assert keyring(18.5, 12.0, 8.0, false).len() == 6
+    assert report("keyring,60,24,4,top") == "error,input"
+}
+
+test "marker shoulders and taper limits" {
+    let short = marker(32.0, 5.0, 24.0, 30.0)
+    assert short.len() == 6
+    assert short[0] == -12.0 && short[1] == 12.0
+    assert short[2] == -2.5 && short[3] == -22.5 && short[4] == -32.5
+    assert short[5] == 0.5
+    let long = marker(14.0, 40.0, 6.0, 200.0)
+    assert long.len() == 6 && long[3] == -211.0 && long[5] == 1.4
+    assert marker(13.999, 40.0, 6.0, 200.0).is_empty()
+    assert report("marker,60,24,10") == "error,input"
+}

@@ -1,0 +1,46 @@
+namespace signmaker
+
+// Each valid layout returns six dimensions in the CLI's documented order.
+// Test dimensions before arithmetic so NaN and infinity never enter a layout.
+priv fn plate_fits(w: f64, h: f64) -> bool {
+    return within(w, 5.0, 1000.0) && within(h, 5.0, 1000.0)
+}
+
+pub fn keyring(w: f64, h: f64, diameter: f64, right: bool) -> Vec<f64> {
+    if !plate_fits(w, h) || !within(diameter, 3.0, 8.0) { return [] }
+    // Reserve both walls, the hole, a gap and 5 mm of text.
+    if h < diameter + 4.0 || w < diameter + 10.5 { return [] }
+    let x = w / 2.0 - 2.0
+    let y = h / 2.0 - 2.0
+    let center = x - diameter / 2.0
+    let limit = x - diameter - 1.5
+    if right { return [center, 0.0, -x, -y, limit, y] }
+    return [-center, 0.0, -limit, -y, x, y]
+}
+
+pub fn marker(w: f64, h: f64, stake: f64, length: f64) -> Vec<f64> {
+    if !plate_fits(w, h) || !within(stake, 6.0, 24.0) || !within(length, 30.0, 200.0) { return [] }
+    if w < stake + 8.0 { return [] }
+    let bottom = -h / 2.0
+    let end = bottom - length
+    let tip = (stake * 1.5).min(length / 3.0)
+    return [-stake / 2.0, stake / 2.0, bottom, end + tip, end, w.min(h) / 10.0]
+}
+
+priv fn preset_report(line: str) -> str fails { std.Malformed } {
+    let a = line.split(",")
+    if a.len() != 5 { return "error,input" }
+    let w = std.num.parse_f64(a[1])?
+    let h = std.num.parse_f64(a[2])?
+    let size = std.num.parse_f64(a[3])?
+    let result = if a[0] == "keyring" {
+        if a[4] != "left" && a[4] != "right" { return "error,input" }
+        keyring(w, h, size, a[4] == "right")
+    } else {
+        marker(w, h, size, std.num.parse_f64(a[4])?)
+    }
+    if result.is_empty() { return "error,input" }
+    let out = "ok"
+    for value in result { out.push(",$value") }
+    return out
+}

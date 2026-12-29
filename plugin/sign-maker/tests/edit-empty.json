@@ -1,0 +1,8 @@
+{
+  "entry": "edit-sign",
+  "params": {},
+  "expect": {
+    "error": "invalid_input",
+    "message": "No editable sign"
+  }
+}

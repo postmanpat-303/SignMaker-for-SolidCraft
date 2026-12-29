@@ -1,8 +1,8 @@
 {
   "id": "sign-maker",
   "name": "Sign Maker",
-  "version": "0.5.6",
-  "description": "Make two-colour signs with up to three fitted lines, individual fonts, borders, mounting tabs and balanced magnet pockets. Edit your latest sign in place. By Del (postmanpat).",
+  "version": "0.5.7",
+  "description": "Make editable two-colour signs, keyrings and garden markers with fitted lettering. By Del (postmanpat).",
   "capabilities": [
     "commands@0.2",
     "forms@0.1",
@@ -41,6 +41,19 @@
           "type": "object",
           "x-solidcraft-submit-label": "Create Sign",
           "properties": {
+            "sign_type": {
+              "type": "string",
+              "title": "Sign type",
+              "enum": [
+                "Sign",
+                "Keyring",
+                "Garden marker"
+              ],
+              "default": "Sign",
+              "description": "Choose a starting shape. Dimensions you edit stay yours when switching types.",
+              "x-solidcraft-section": "Backing & style",
+              "x-solidcraft-section-open": true
+            },
             "h_backing": {
               "type": "string",
               "title": "Shape",
@@ -56,8 +69,10 @@
                   "title": "Follow text"
                 }
               ],
-              "x-solidcraft-section": "Backing & style",
-              "x-solidcraft-section-open": true
+              "x-solidcraft-visible-when": {
+                "field": "sign_type",
+                "eq": "Sign"
+              }
             },
             "i_border": {
               "type": "string",
@@ -141,10 +156,8 @@
                 }
               ],
               "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "h_backing",
-                  "eq": "Contour"
-                }
+                "field": "h_backing",
+                "eq": "Rectangle"
               },
               "description": "Choose a border for rectangular signs. Preview the style on the sign."
             },
@@ -198,7 +211,12 @@
               "type": "string",
               "title": "Contour quality",
               "default": "Automatic",
-              "enum": ["Automatic", "Standard", "Fine", "Smooth"],
+              "enum": [
+                "Automatic",
+                "Standard",
+                "Fine",
+                "Smooth"
+              ],
               "description": "Automatic fits curves where practical and uses Fine segments for complex outlines. Standard uses the original segments. Smooth prioritises native splines.",
               "x-solidcraft-visible-when": {
                 "field": "h_backing",
@@ -213,7 +231,30 @@
               "maximum": 1000,
               "unit": "mm",
               "x-solidcraft-section": "Dimensions & mounting",
-              "x-solidcraft-section-open": true
+              "x-solidcraft-section-open": true,
+              "x-solidcraft-defaults": [
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Sign"
+                  },
+                  "value": 63
+                },
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Keyring"
+                  },
+                  "value": 55
+                },
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Garden marker"
+                  },
+                  "value": 80
+                }
+              ]
             },
             "a_plate_height": {
               "type": "number",
@@ -221,7 +262,31 @@
               "default": 15,
               "minimum": 5,
               "maximum": 1000,
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-defaults": [
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Sign"
+                  },
+                  "value": 15
+                },
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Keyring"
+                  },
+                  "value": 20
+                },
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Garden marker"
+                  },
+                  "value": 26
+                }
+              ],
+              "description": "Height of the lettering plate, excluding any stake."
             },
             "c_plate_thickness": {
               "type": "number",
@@ -229,14 +294,93 @@
               "default": 0.8,
               "minimum": 0.2,
               "maximum": 100,
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-defaults": [
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Sign"
+                  },
+                  "value": 0.8
+                },
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Keyring"
+                  },
+                  "value": 3
+                },
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Garden marker"
+                  },
+                  "value": 3
+                }
+              ]
+            },
+            "ring_side": {
+              "type": "string",
+              "title": "Ring side",
+              "enum": [
+                "Left",
+                "Right"
+              ],
+              "default": "Left",
+              "x-solidcraft-visible-when": {
+                "field": "sign_type",
+                "eq": "Keyring"
+              }
+            },
+            "ring_diameter": {
+              "type": "number",
+              "title": "Ring hole diameter",
+              "default": 5,
+              "minimum": 3,
+              "maximum": 8,
+              "unit": "mm",
+              "description": "Leaves a 2 mm wall to the nearest edge.",
+              "x-solidcraft-visible-when": {
+                "field": "sign_type",
+                "eq": "Keyring"
+              }
+            },
+            "stake_length": {
+              "type": "number",
+              "title": "Stake length",
+              "default": 90,
+              "minimum": 30,
+              "maximum": 200,
+              "unit": "mm",
+              "description": "Measured from the bottom edge of the label to the tip.",
+              "x-solidcraft-visible-when": {
+                "field": "sign_type",
+                "eq": "Garden marker"
+              }
+            },
+            "stake_width": {
+              "type": "number",
+              "title": "Stake width",
+              "default": 10,
+              "minimum": 6,
+              "maximum": 24,
+              "unit": "mm",
+              "description": "Centred under the label. Allow at least 4 mm per side for the shoulders.",
+              "x-solidcraft-visible-when": {
+                "field": "sign_type",
+                "eq": "Garden marker"
+              }
             },
             "c_screw_hole_count": {
               "type": "integer",
               "title": "Screw holes (0 = off)",
               "default": 0,
               "minimum": 0,
-              "maximum": 4
+              "maximum": 4,
+              "x-solidcraft-visible-when": {
+                "field": "sign_type",
+                "eq": "Sign"
+              }
             },
             "c_screw_hole_placement": {
               "type": "string",
@@ -480,7 +624,7 @@
               "maximum": 32,
               "default": 0,
               "x-solidcraft-section": "Embedded magnets",
-              "x-solidcraft-section-open": true,
+              "x-solidcraft-section-open": false,
               "x-solidcraft-visible-when": {
                 "field": "h_backing",
                 "eq": "Rectangle"
@@ -728,7 +872,30 @@
               "title": "Line 1",
               "default": "Welcome",
               "x-solidcraft-section": "Lettering",
-              "x-solidcraft-section-open": true
+              "x-solidcraft-section-open": true,
+              "x-solidcraft-defaults": [
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Sign"
+                  },
+                  "value": "Welcome"
+                },
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Keyring"
+                  },
+                  "value": "Keys"
+                },
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Garden marker"
+                  },
+                  "value": "Basil"
+                }
+              ]
             },
             "e_font_family": {
               "type": "string",
@@ -747,7 +914,13 @@
               "title": "Line 2 font",
               "description": "Leave blank to use the first font.",
               "x-solidcraft-font": true,
-              "default": ""
+              "default": "",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "d_line_2",
+                  "eq": ""
+                }
+              }
             },
             "d_line_3": {
               "type": "string",
@@ -759,7 +932,13 @@
               "title": "Line 3 font",
               "description": "Leave blank to use the first font.",
               "x-solidcraft-font": true,
-              "default": ""
+              "default": "",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "d_line_3",
+                  "eq": ""
+                }
+              }
             },
             "d_alignment": {
               "type": "string",
@@ -777,7 +956,23 @@
               "default": 1.5,
               "minimum": 0.1,
               "maximum": 100,
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "any": [
+                  {
+                    "not": {
+                      "field": "d_line_2",
+                      "eq": ""
+                    }
+                  },
+                  {
+                    "not": {
+                      "field": "d_line_3",
+                      "eq": ""
+                    }
+                  }
+                ]
+              }
             },
             "f_bold": {
               "type": "boolean",
@@ -1039,6 +1234,19 @@
           "type": "object",
           "x-solidcraft-submit-label": "Apply Changes",
           "properties": {
+            "sign_type": {
+              "type": "string",
+              "title": "Sign type",
+              "enum": [
+                "Sign",
+                "Keyring",
+                "Garden marker"
+              ],
+              "default": "Sign",
+              "description": "Choose a starting shape. Dimensions you edit stay yours when switching types.",
+              "x-solidcraft-section": "Backing & style",
+              "x-solidcraft-section-open": true
+            },
             "h_backing": {
               "type": "string",
               "title": "Shape",
@@ -1054,8 +1262,10 @@
                   "title": "Follow text"
                 }
               ],
-              "x-solidcraft-section": "Backing & style",
-              "x-solidcraft-section-open": true
+              "x-solidcraft-visible-when": {
+                "field": "sign_type",
+                "eq": "Sign"
+              }
             },
             "i_border": {
               "type": "string",
@@ -1139,10 +1349,8 @@
                 }
               ],
               "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "h_backing",
-                  "eq": "Contour"
-                }
+                "field": "h_backing",
+                "eq": "Rectangle"
               },
               "description": "Choose a border for rectangular signs. Preview the style on the sign."
             },
@@ -1196,7 +1404,12 @@
               "type": "string",
               "title": "Contour quality",
               "default": "Automatic",
-              "enum": ["Automatic", "Standard", "Fine", "Smooth"],
+              "enum": [
+                "Automatic",
+                "Standard",
+                "Fine",
+                "Smooth"
+              ],
               "description": "Automatic fits curves where practical and uses Fine segments for complex outlines. Standard uses the original segments. Smooth prioritises native splines.",
               "x-solidcraft-visible-when": {
                 "field": "h_backing",
@@ -1211,7 +1424,30 @@
               "maximum": 1000,
               "unit": "mm",
               "x-solidcraft-section": "Dimensions & mounting",
-              "x-solidcraft-section-open": true
+              "x-solidcraft-section-open": true,
+              "x-solidcraft-defaults": [
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Sign"
+                  },
+                  "value": 63
+                },
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Keyring"
+                  },
+                  "value": 55
+                },
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Garden marker"
+                  },
+                  "value": 80
+                }
+              ]
             },
             "a_plate_height": {
               "type": "number",
@@ -1219,7 +1455,31 @@
               "default": 15,
               "minimum": 5,
               "maximum": 1000,
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-defaults": [
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Sign"
+                  },
+                  "value": 15
+                },
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Keyring"
+                  },
+                  "value": 20
+                },
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Garden marker"
+                  },
+                  "value": 26
+                }
+              ],
+              "description": "Height of the lettering plate, excluding any stake."
             },
             "c_plate_thickness": {
               "type": "number",
@@ -1227,14 +1487,93 @@
               "default": 0.8,
               "minimum": 0.2,
               "maximum": 100,
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-defaults": [
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Sign"
+                  },
+                  "value": 0.8
+                },
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Keyring"
+                  },
+                  "value": 3
+                },
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Garden marker"
+                  },
+                  "value": 3
+                }
+              ]
+            },
+            "ring_side": {
+              "type": "string",
+              "title": "Ring side",
+              "enum": [
+                "Left",
+                "Right"
+              ],
+              "default": "Left",
+              "x-solidcraft-visible-when": {
+                "field": "sign_type",
+                "eq": "Keyring"
+              }
+            },
+            "ring_diameter": {
+              "type": "number",
+              "title": "Ring hole diameter",
+              "default": 5,
+              "minimum": 3,
+              "maximum": 8,
+              "unit": "mm",
+              "description": "Leaves a 2 mm wall to the nearest edge.",
+              "x-solidcraft-visible-when": {
+                "field": "sign_type",
+                "eq": "Keyring"
+              }
+            },
+            "stake_length": {
+              "type": "number",
+              "title": "Stake length",
+              "default": 90,
+              "minimum": 30,
+              "maximum": 200,
+              "unit": "mm",
+              "description": "Measured from the bottom edge of the label to the tip.",
+              "x-solidcraft-visible-when": {
+                "field": "sign_type",
+                "eq": "Garden marker"
+              }
+            },
+            "stake_width": {
+              "type": "number",
+              "title": "Stake width",
+              "default": 10,
+              "minimum": 6,
+              "maximum": 24,
+              "unit": "mm",
+              "description": "Centred under the label. Allow at least 4 mm per side for the shoulders.",
+              "x-solidcraft-visible-when": {
+                "field": "sign_type",
+                "eq": "Garden marker"
+              }
             },
             "c_screw_hole_count": {
               "type": "integer",
               "title": "Screw holes (0 = off)",
               "default": 0,
               "minimum": 0,
-              "maximum": 4
+              "maximum": 4,
+              "x-solidcraft-visible-when": {
+                "field": "sign_type",
+                "eq": "Sign"
+              }
             },
             "c_screw_hole_placement": {
               "type": "string",
@@ -1478,7 +1817,7 @@
               "maximum": 32,
               "default": 0,
               "x-solidcraft-section": "Embedded magnets",
-              "x-solidcraft-section-open": true,
+              "x-solidcraft-section-open": false,
               "x-solidcraft-visible-when": {
                 "field": "h_backing",
                 "eq": "Rectangle"
@@ -1726,7 +2065,30 @@
               "title": "Line 1",
               "default": "Welcome",
               "x-solidcraft-section": "Lettering",
-              "x-solidcraft-section-open": true
+              "x-solidcraft-section-open": true,
+              "x-solidcraft-defaults": [
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Sign"
+                  },
+                  "value": "Welcome"
+                },
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Keyring"
+                  },
+                  "value": "Keys"
+                },
+                {
+                  "when": {
+                    "field": "sign_type",
+                    "eq": "Garden marker"
+                  },
+                  "value": "Basil"
+                }
+              ]
             },
             "e_font_family": {
               "type": "string",
@@ -1745,7 +2107,13 @@
               "title": "Line 2 font",
               "description": "Leave blank to use the first font.",
               "x-solidcraft-font": true,
-              "default": ""
+              "default": "",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "d_line_2",
+                  "eq": ""
+                }
+              }
             },
             "d_line_3": {
               "type": "string",
@@ -1757,7 +2125,13 @@
               "title": "Line 3 font",
               "description": "Leave blank to use the first font.",
               "x-solidcraft-font": true,
-              "default": ""
+              "default": "",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "d_line_3",
+                  "eq": ""
+                }
+              }
             },
             "d_alignment": {
               "type": "string",
@@ -1775,7 +2149,23 @@
               "default": 1.5,
               "minimum": 0.1,
               "maximum": 100,
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "any": [
+                  {
+                    "not": {
+                      "field": "d_line_2",
+                      "eq": ""
+                    }
+                  },
+                  {
+                    "not": {
+                      "field": "d_line_3",
+                      "eq": ""
+                    }
+                  }
+                ]
+              }
             },
             "f_bold": {
               "type": "boolean",

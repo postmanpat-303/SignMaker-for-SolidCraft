@@ -11,6 +11,7 @@ use exports::craft::plugin::entry::Guest;
 use exports::craft::plugin::dialog_provider;
 
 mod borders;
+mod presets;
 mod contour;
 use contour::Quality;
 
@@ -104,9 +105,30 @@ enum Backing {
     Contour,
 }
 
+#[derive(Default, Deserialize, Serialize, PartialEq, Clone, Copy)]
+enum SignType {
+    #[default]
+    Sign,
+    Keyring,
+    #[serde(rename = "Garden marker")]
+    GardenMarker,
+}
+
+#[derive(Default, Deserialize)]
+enum RingSide {
+    #[default]
+    Left,
+    Right,
+}
+
 #[derive(Deserialize)]
 #[serde(default)]
 struct Sign {
+    sign_type: SignType,
+    ring_side: RingSide,
+    ring_diameter: f64,
+    stake_width: f64,
+    stake_length: f64,
     #[serde(rename = "d_wording", alias = "wording")]
     wording: String,
     d_line_2: String,
@@ -206,6 +228,11 @@ impl HolePosition {
 impl Default for Sign {
     fn default() -> Self {
         Self {
+            sign_type: SignType::Sign,
+            ring_side: RingSide::Left,
+            ring_diameter: 5.0,
+            stake_width: 10.0,
+            stake_length: 90.0,
             wording: "Welcome".into(),
             d_line_2: String::new(),
             d_line_3: String::new(),
@@ -295,7 +322,11 @@ impl dialog_provider::Guest for Plugin {
     fn update_fields(_entry: String, values: String) -> Result<String, PluginError> {
         let sign: Sign = serde_json::from_str(&values)
             .map_err(|error| invalid("inputs", error.to_string()))?;
-        if sign.backing != Backing::Rectangle || sign.magnet_count == 0 {
+        if sign.sign_type == SignType::GardenMarker {
+            let hint = format!("Overall height {:.1} mm including the stake.", sign.height + sign.stake_length);
+            return Ok(json!({"stake_length": {"hint": hint}}).to_string());
+        }
+        if sign.sign_type != SignType::Sign || sign.backing != Backing::Rectangle || sign.magnet_count == 0 {
             return Ok("{}".into());
         }
         let (_, depth, pause) = sign.magnet_dimensions()?;
@@ -343,6 +374,25 @@ fn active_component() -> Result<u64, PluginError> {
 }
 
 fn save_sign(mut settings: Value, editing: bool) -> Result<Value, PluginError> {
+    // Direct commands do not receive the dialog's conditional defaults.
+    // Persist resolved values so Edit Sign reopens the same dimensions.
+    let defaults = match settings["sign_type"].as_str() {
+        Some("Keyring") => Some((55, 20, "Keys")),
+        Some("Garden marker") => Some((80, 26, "Basil")),
+        _ => None,
+    };
+    if let Some((width, height, text)) = defaults {
+        for (key, alias, value) in [
+            ("b_plate_width", "width", json!(width)),
+            ("a_plate_height", "height", json!(height)),
+            ("c_plate_thickness", "thickness", json!(3)),
+            ("d_wording", "wording", json!(text)),
+        ] {
+            if settings.get(key).is_none() && settings.get(alias).is_none() {
+                settings[key] = value;
+            }
+        }
+    }
     let sign: Sign = serde_json::from_value(settings.clone())
         .map_err(|error| invalid("inputs", error.to_string()))?;
     let preview = run("plugin.preview", json!({}))?["preview"] == true;
@@ -380,6 +430,12 @@ fn save_sign(mut settings: Value, editing: bool) -> Result<Value, PluginError> {
 
 impl Sign {
     fn create(mut self) -> Result<Value, PluginError> {
+        if self.sign_type != SignType::Sign {
+            self.backing = Backing::Rectangle;
+            self.border = Border::None;
+            self.screw_hole_count = 0;
+            self.magnet_count = 0;
+        }
         for (field, value, min, max) in [
             ("width", self.width, 5.0, 1000.0),
             ("height", self.height, 5.0, 1000.0),
@@ -434,6 +490,7 @@ impl Sign {
         if self.backing == Backing::Contour {
             return self.create_contour(wording, font, plate_color, accent_color, preview).map(|mut result| {
                 result["wording"] = json!(full_text);
+                result["sign_type"] = json!(self.sign_type);
                 result
             });
         }
@@ -442,8 +499,40 @@ impl Sign {
         let (rings, clearance) = self.border.layout();
         let positions = self.hole_directions()?;
         let external = matches!(self.c_screw_hole_placement, MountPlacement::Outside);
-        let radius = self.screw_hole_diameter / 2.0;
-        let PlateLayout { holes, text_low, text_high } = self.plate_layout(&positions, clearance)?;
+        let radius = if self.sign_type == SignType::Keyring {
+            self.ring_diameter / 2.0
+        } else {
+            self.screw_hole_diameter / 2.0
+        };
+        let mut stake = None;
+        let PlateLayout { holes, text_low, text_high } = match self.sign_type {
+            SignType::Sign => self.plate_layout(&positions, clearance)?,
+            SignType::Keyring => {
+                let [x, y, left, bottom, right, top] = presets::keyring(
+                    self.width, self.height, self.ring_diameter, matches!(self.ring_side, RingSide::Right),
+                ).ok_or_else(|| invalid("ring_diameter",
+                    "Allow the hole diameter plus 4 mm in height and 10.5 mm in width."))?;
+                PlateLayout {
+                    holes: vec![[x, y]], text_low: [left, bottom], text_high: [right, top],
+                }
+            }
+            SignType::GardenMarker => {
+                let [left, right, bottom, taper, end, margin] =
+                    presets::marker(self.width, self.height, self.stake_width, self.stake_length)
+                    .ok_or_else(|| invalid("stake_width", "Make the label at least 8 mm wider than the stake."))?;
+                let x = self.width / 2.0;
+                // One closed profile with sloping shoulders and a 1 mm flat tip.
+                stake = Some([
+                    [-x, -bottom], [x, -bottom], [x, bottom], [right + 3.0, bottom],
+                    [right, bottom - 3.0], [right, taper], [0.5, end], [-0.5, end],
+                    [left, taper], [left, bottom - 3.0], [left - 3.0, bottom], [-x, bottom],
+                ]);
+                PlateLayout {
+                    holes: Vec::new(), text_low: [-x + margin, bottom + margin],
+                    text_high: [x - margin, -bottom - margin],
+                }
+            }
+        };
         let available = [text_high[0] - text_low[0], text_high[1] - text_low[1]];
         if available.iter().any(|size| *size < 1.0) {
             return Err(invalid(
@@ -467,7 +556,15 @@ impl Sign {
             self.mounted_backing(vec![rectangle], &positions, Quality::Standard)?.0
         } else {
             let plate = start_sketch(0.0)?;
-            self.rectangle(0.0, 0.0)?;
+            if let Some(points) = stake {
+                run("sketch.line", json!({
+                    "points": points, "closed": true, "infer": false, "connect": false
+                }))?;
+            } else if self.sign_type == SignType::Keyring {
+                self.rectangle(0.0, 3.0)?;
+            } else {
+                self.rectangle(0.0, 0.0)?;
+            }
             for center in &holes {
                 run(
                     "sketch.circle.center",
@@ -512,6 +609,17 @@ impl Sign {
             "wording": full_text, "border_rings": rings.len() + modern_rings,
             "border_pieces": border_pieces, "screw_holes": self.screw_hole_count
         });
+        result["sign_type"] = json!(self.sign_type);
+        match self.sign_type {
+            SignType::Keyring => {
+                result["ring_center_mm"] = json!(holes[0]);
+                result["ring_diameter_mm"] = json!(self.ring_diameter);
+            }
+            SignType::GardenMarker => {
+                result["overall_height_mm"] = json!(self.height + self.stake_length);
+            }
+            SignType::Sign => {}
+        }
         if let Some(pockets) = magnets {
             result["magnet_pockets"] = json!(pockets.centers.len());
             result["magnet_centers_mm"] = json!(pockets.centers);

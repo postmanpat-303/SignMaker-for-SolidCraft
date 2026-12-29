@@ -1,5 +1,7 @@
 // Standalone harness. compare.py inserts the checkout's Rust source at each marker.
 use std::io::{self, BufRead};
+#[path = "../../plugin/src/presets.rs"]
+mod presets;
 type PluginError = String;
 fn invalid(field: &str, _: impl Into<String>) -> PluginError { field.to_owned() }
 
@@ -22,6 +24,15 @@ impl Sign {
 fn evaluate(line: &str) -> Result<String, PluginError> {
     let a: Vec<_> = line.split(',').collect();
     let number = |i: usize| a[i].parse::<f64>().unwrap();
+    if matches!(a[0], "keyring" | "marker") {
+        let result = if a[0] == "keyring" {
+            presets::keyring(number(1), number(2), number(3), a[4] == "right")
+        } else {
+            presets::marker(number(1), number(2), number(3), number(4))
+        };
+        let [a,b,c,d,e,f] = result.ok_or("input")?;
+        return Ok(format!("ok,{a},{b},{c},{d},{e},{f}"));
+    }
     let mut sign = Sign {
         width: number(0), height: number(1), thickness: number(2),
         relief: 1.0, font_height: 0.0, magnet_count: a[3].parse().unwrap(),

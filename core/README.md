@@ -1,6 +1,6 @@
 # SignMaker Core
 
-Experimental Blood calculator for rectangular signs. The SolidCraft plugin still runs entirely in Rust and WebAssembly. Installing the plugin requires none of these developer tools.
+Experimental Blood calculator for rectangular sign magnets, keyring holes and labels, and plant marker stakes. The SolidCraft plugin still runs entirely in Rust and WebAssembly. Installing the plugin requires none of these developer tools.
 
 ## Run the comparison
 
@@ -15,7 +15,25 @@ python compare.py
 
 The Python driver builds the CLI and a temporary Rust program under ignored `build/`. It extracts the dimension checks, pocket functions, constants and backing adjustment from [the plugin](../plugin/src/lib.rs) into a minimal harness. If function boundaries change, review the extraction markers. No plugin files are modified.
 
-The driver compares rejection fields, disabled state, pocket diameter, depth, floor, ceiling, backing thickness and every ordered centre coordinate within 0.00000001 mm. It feeds both programs the same precomputed screw centres. It does not evaluate screw placement, text, borders, CAD solids, the dialog or printing.
+The driver compares rejection fields, disabled state, pocket diameter, depth, floor, ceiling, backing thickness and every ordered centre coordinate within 0.00000001 mm. It feeds both programs the same precomputed screw centres. For keyrings and markers the harness imports [the Rust placement module](../plugin/src/presets.rs) directly and compares all six output dimensions. The checks cover label bounds and margins but leave screw placement, glyphs, borders, CAD solids, the dialog and printing to other tests.
+
+### Results for plugin 0.5.7
+
+All 1,926 cases matched on Windows. The 1,073 magnet cases are joined by 557 keyring and 296 marker cases. These cover nonfinite inputs, dimension limits, exact fits, both hole positions, both taper limits and seeded fractional dimensions.
+
+### Keyrings and plant markers
+
+After running the comparison, try these examples in PowerShell. All dimensions are in millimetres relative to the plate centre.
+
+```powershell
+'keyring,60,24,4,left' | ./build/core.exe
+'marker,60,24,10,90' | ./build/core.exe
+```
+
+* `keyring,width,height,diameter,left` also accepts `right`. The output is `ok,hole_x,hole_y,text_left,text_bottom,text_right,text_top`.
+* `marker,width,height,stake_width,length` returns `ok,stem_left,stem_right,plate_bottom,tip_start_y,tip_end_y,text_inset`. Length runs from the bottom of the plate to the end of the point.
+
+Both formats return `error,input` for invalid dimensions.
 
 ### Results for plugin 0.5.4
 
@@ -23,7 +41,7 @@ All 1,073 cases matched on Windows. The suite includes six distinct configuratio
 
 The five exact fits rejected by 0.5.3 now pass. For example, a 10 mm magnet needs a 10.4 mm pocket and two 0.8 mm walls. Floating-point subtraction can leave a tiny negative span. Both implementations now tolerate roundoff and clamp the span to zero. A width of 11.999 mm still fails.
 
-## Calculate a layout
+## Calculate a magnet layout
 
 After running the comparison, try this in PowerShell.
 

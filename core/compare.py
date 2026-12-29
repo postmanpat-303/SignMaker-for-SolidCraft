@@ -62,6 +62,60 @@ def cases():
                rng.uniform(2, 25), rng.uniform(0.5, 10), 0, 1.5, *holes)
 
 
+def preset_cases():
+    for base, limits in [
+        (["keyring", 60, 24, 4, "left"], [(5, 1000), (5, 1000), (3, 8)]),
+        (["marker", 60, 24, 10, 90], [(5, 1000), (5, 1000), (6, 24), (30, 200)]),
+    ]:
+        for i, (low, high) in enumerate(limits, 1):
+            for value in (low-.001, low, high, high+.001, "NaN", "inf", "-inf"):
+                row = base.copy()
+                row[i] = value
+                yield tuple(row)
+    for delta in (-.001, 0, .001):
+        for side in ("left", "right"):
+            for diameter in (3, 4.5, 8):
+                yield ("keyring", diameter+10.5+delta, diameter+4, diameter, side)
+                yield ("keyring", 60, diameter+4+delta, diameter, side)
+        for stake in (6, 12, 24):
+            yield ("marker", stake+8+delta, 5, stake, 200)
+            yield ("marker", 32, 50, stake, 4.5*stake+delta)
+    rng = random.Random(507)
+    for _ in range(250):
+        w, h = rng.uniform(5, 150), rng.uniform(5, 80)
+        diameter = rng.uniform(3, 8)
+        for side in ("left", "right"):
+            yield ("keyring", w, h, diameter, side)
+        yield ("marker", w, h, rng.uniform(6, 24), rng.uniform(30, 200))
+
+
+def check_preset(row, result):
+    kind, w, h, size, last = row
+    valid = 5 <= float(w) <= 1000 and 5 <= float(h) <= 1000
+    if kind == "keyring":
+        valid = valid and 3 <= float(size) <= 8 and w >= size+10.5 and h >= size+4
+    else:
+        valid = valid and 6 <= float(size) <= 24 and 30 <= float(last) <= 200 and w >= size+8
+    if not valid:
+        assert result == "error,input", (row, result)
+        return
+    assert result.startswith("ok,"), (row, result)
+    values = list(map(float, result.split(",")[1:]))
+    if kind == "keyring":
+        x, y, left, bottom, right, top = values
+        assert y == 0 and (x > 0) == (last == "right")
+        assert abs(w/2 - abs(x) - size/2 - 2) < 1e-8
+        gap = x-right if x > 0 else left-x
+        assert abs(gap - size/2 - 1.5) < 1e-8 and right-left >= 5-1e-8
+        assert abs(top + bottom) < 1e-8 and abs(h/2 - top - 2) < 1e-8
+    else:
+        left, right, bottom, start, end, inset = values
+        assert abs(left+right) < 1e-8 and abs(right-left-size) < 1e-8
+        assert abs(bottom+h/2) < 1e-8 and abs(bottom-end-last) < 1e-8
+        assert abs(start-end-min(last/3, 1.5*size)) < 1e-8
+        assert abs(10*inset-min(w, h)) < 1e-8
+
+
 def equal(a, b):
     if a == b:
         return True
@@ -78,6 +132,8 @@ def main():
     subprocess.run(["rustc", "--edition=2021", original, "-o", rust], check=True)
     subprocess.run(["blood", "build", "-o", blood], cwd=ROOT, check=True)
     rows = list(cases())
+    magnets = len(rows)
+    rows.extend(preset_cases())
     data = "".join(",".join(map(str, row)) + "\n" for row in rows)
 
     def run(program):
@@ -90,7 +146,9 @@ def main():
             errors += 1
             if errors <= 5:
                 print("Unexpected:", row, a, b)
-        if b.startswith("ok,"):
+        if row[0] in ("keyring", "marker"):
+            check_preset(row, b)
+        elif b.startswith("ok,"):
             diameter, depth, floor, pause, backing, *coords = map(float, b.split(",")[1:])
             radius = diameter / 2
             assert len(coords) == 2 * row[3]
@@ -104,7 +162,8 @@ def main():
                            for u,v in zip(row[9::2],row[10::2]))
             if row[:4] == (12, 24, 2, 1):
                 assert points == [(0, 0)]
-    print(f"{len(rows)} cases: {len(rows)-errors} matches, {errors} unexpected")
+    print(f"{magnets} magnet and {len(rows)-magnets} preset cases: "
+          f"{len(rows)-errors} matches, {errors} unexpected")
     return int(errors != 0)
 
 

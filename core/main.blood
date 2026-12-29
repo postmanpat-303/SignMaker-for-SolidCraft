@@ -22,6 +22,9 @@ priv fn read_request(line: str) -> Request fails { std.Malformed, std.Overflow }
 }
 
 priv fn report(line: str) -> str {
+    if line.starts_with("keyring,") || line.starts_with("marker,") {
+        return preset_report(line) catch { std.Malformed { .. } => "error,input" }
+    }
     let r = read_request(line) catch {
         std.Malformed { .. } => { return "error,input" }
         std.Overflow {} => { return "error,input" }

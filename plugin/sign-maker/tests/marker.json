@@ -1,0 +1,16 @@
+{
+  "entry": "create-sign",
+  "params": {
+    "sign_type": "Garden marker"
+  },
+  "expect": {
+    "model": {
+      "body_count": 2
+    },
+    "reply": {
+      "result": {
+        "overall_height_mm": 116
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-"""Build the installable plugin and optionally check it on SolidCraft 0.66.0."""
+"""Build the installable plugin and optionally check it with SolidCraft CLI."""
 
 import argparse
 import json
@@ -42,6 +42,78 @@ def check_raised_text(model, document):
     assert len(accents) == 1 and accents[0]["name"] == "Text" and accents[0]["closed"], accents
 
 
+def check_presets(cli, directory, invocation):
+    def generate(params, preview=False, original=None):
+        steps = []
+        if original:
+            steps.append(step("plugin.run", **invocation, params=original))
+        entry = "apply-sign-changes" if original else "create-sign"
+        steps.extend([
+            step("plugin.run", **dict(invocation, entry=entry), params=params, preview=preview),
+            step("inspect.measure"), step("inspect.holes"),
+            step("document.inspect", timeline="summary", bodies=False),
+        ])
+        reply, model, drilling, doc = cli_steps(cli, directory, steps)[-4:]
+        check_raised_text(model, doc)
+        assert model["body_count"] == 2 and all(b["closed"] for b in model["bodies"])
+        bodies = {b["name"]: b for b in model["bodies"]}
+        return reply["result"], bodies["Plate"], bodies["Text"]["bbox"], drilling["holes"]
+
+    for side, diameter, w, h, preview in [
+        ("Left", 5, 55, 20, False), ("Right", 6, 65, 24, True),
+        ("Right", 8, 18.5, 12, False), ("Left", 3, 13.5, 7, True),
+    ]:
+        params = dict(sign_type="Keyring")
+        if w != 55:
+            params.update(ring_side=side, ring_diameter=diameter, b_plate_width=w,
+                          a_plate_height=h, d_wording="Alex", d_line_2="K" if h > 15 else "",
+                          d_alignment=side, magnet_count=3, c_screw_hole_count=2, h_backing="Contour")
+        result, plate, text, holes = generate(params, preview)
+        assert result["sign_type"] == "Keyring" and len(holes) == 1 and holes[0]["through"]
+        hole = holes[0]
+        x = (w / 2 - 2 - diameter / 2) * (-1 if side == "Left" else 1)
+        assert math.dist(hole["center"][:2], [x, 0]) < 1e-5
+        assert math.isclose(hole["diameter"], diameter) and math.isclose(hole["depth"], 3)
+        gap = (text["min"][0] - x if side == "Left" else x - text["max"][0]) - diameter / 2
+        assert gap >= 1.5 - 1e-5 and text["min"][1] >= -h/2 + 2 - 1e-5
+        assert text["max"][1] <= h/2 - 2 + 1e-5
+        area = w*h - (4-math.pi)*9 - math.pi*(diameter/2)**2
+        assert math.isclose(plate["volume_mm3"], area*3, rel_tol=1e-5)
+        print(f"Passed keyring {side}, {diameter} mm, preview={preview}")
+
+    for width, stem, length, preview in [(80, 10, 90, False), (14, 6, 30, True), (90, 24, 200, False)]:
+        params = dict(sign_type="Garden marker", d_line_2="Genovese")
+        if width != 80:
+            params.update(b_plate_width=width, stake_width=stem, stake_length=length)
+        result, plate, text, holes = generate(params, preview)
+        assert not holes and result["overall_height_mm"] == 26 + length
+        assert math.dist(plate["bbox"]["min"], [-width/2, -13-length, 0]) < 1e-5
+        assert math.dist(plate["bbox"]["max"], [width/2, 13, 3]) < 1e-5
+        taper = min(length/3, stem*1.5)
+        area = width*26 + 9 + stem*length - (stem-1)*taper/2
+        assert math.isclose(plate["volume_mm3"], area*3, rel_tol=1e-5)
+        assert text["min"][1] >= -13 + min(width,26)*0.1 - 1e-5
+        print(f"Passed garden marker {stem} x {length} mm, preview={preview}")
+
+    original = dict(sign_type="Keyring", d_wording="Sage")
+    saved = generate(original)[0]
+    result, _, _, holes = generate(dict(sign_type="Garden marker", sign_id=saved["sign_id"],
+                                        d_wording="Sage"), original=original)
+    assert not holes and result["overall_height_mm"] == 116
+    print("Passed Edit Sign from keyring to garden marker")
+
+    for params, reason in [
+        (dict(sign_type="Keyring", a_plate_height=8), "hole diameter plus"),
+        (dict(sign_type="Keyring", b_plate_width=15), "hole diameter plus"),
+        (dict(sign_type="Garden marker", b_plate_width=17), "wider than the stake"),
+    ]:
+        script = directory / "invalid.json"
+        script.write_text(json.dumps([step("plugin.run", **invocation, params=params)]))
+        rejected = subprocess.run([cli, "run", str(script), "--results"], capture_output=True, text=True)
+        assert rejected.returncode and reason in rejected.stderr, rejected.stderr
+        print(f"Passed invalid preset rejection {params}")
+
+
 def check(cli, archive):
     styles = {
         "None": (0, 0), "Single Line": (1, 1), "Double Line": (2, 2),
@@ -73,8 +145,8 @@ def check(cli, archive):
     assert [(field["x-solidcraft-section"], field["x-solidcraft-section-open"])
             for field in schema["properties"].values() if "x-solidcraft-section" in field] == [
                 ("Backing & style", True), ("Dimensions & mounting", True),
-                ("Embedded magnets", True), ("Lettering", True), ("Colours", False)]
-    assert keys[:5] == ["h_backing", "i_border", "h_outline_width", "h_join_backing", "h_bridge_width"]
+                ("Embedded magnets", False), ("Lettering", True), ("Colours", False)]
+    assert keys[:6] == ["sign_type", "h_backing", "i_border", "h_outline_width", "h_join_backing", "h_bridge_width"]
     quality = schema["properties"]["h_contour_quality"]
     assert quality["enum"] == ["Automatic", "Standard", "Fine", "Smooth"]
     assert quality["default"] == "Automatic"
@@ -91,6 +163,8 @@ def check(cli, archive):
         permissions = installer["permissions"]
         assert not permissions["command_groups"] and not permissions["files"], permissions
         inspected, = cli_steps(cli, directory, [step("plugin.inspect", path=str(PACKAGE))])
+        check_presets(cli, directory, dict(path=str(PACKAGE), approval=inspected["approval"],
+                                           entry="create-sign"))
         for params in [
             dict(d_wording="Welcome"),
             dict(d_wording="Welcome", b_plate_width=73, a_plate_height=40),

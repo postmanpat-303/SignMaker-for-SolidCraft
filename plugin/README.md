@@ -4,11 +4,11 @@ A native desktop plugin based on [SignMaker for SolidCraft](https://github.com/p
 
 ## Install and use
 
-Sign Maker v0.5.6 requires SolidCraft 0.74.0 or newer for single-body extrusion.
+Sign Maker v0.5.7 requires SolidCraft 0.74.0 or newer for single-body extrusion.
 
-1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.6.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
-2. Click **Create Sign** on the Model ribbon. **Backing & style** opens at the top. Choose **Rectangle** and pick a **Border style**, or choose **Follow text** to fit the backing around the letters.
-3. Set the plate size under **Dimensions & mounting**. Set **Screw holes** to 1–4, enter the finished hole diameter, and choose a position for each hole. For **Rectangle**, choose **Inside plate** or **Outside on mounting tabs**. **Follow text** puts holes on tabs attached to the outline. Inside holes reserve space for the lettering. External tabs extend the finished dimensions beyond the backing and join it through rounded shoulders.
+1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.7.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
+2. Click **Create Sign** on the Model ribbon. Choose **Sign type** under **Backing & style**. With **Sign**, choose **Rectangle** or **Follow text**.
+3. Set the plate size under **Dimensions & mounting**. For signs with fasteners, set **Screw holes** to 1–4, enter the finished hole diameter, and choose a position for each hole. For **Rectangle**, choose **Inside plate** or **Outside on mounting tabs**. **Follow text** puts holes on tabs attached to the outline. Inside holes reserve space for the lettering. External tabs extend the finished dimensions beyond the backing and join it through rounded shoulders.
 4. Enter your wording under **Lettering** and pick a font. Open **Colours** to set the backing and text colours. Check the preview and click **Create Sign**.
 
 **Live 3D preview:** Preview uses the same direct extrusion as Create Sign. All letters and decorative borders share one Text body, separate from the backing. This avoids the Combine Join warning for disconnected pieces. Standard can simplify unmounted contours in preview. Colours are assigned; SolidCraft may tint new preview material according to its graphics preferences. The first successful preview fits the view. Create Sign still creates the full-quality grouped model. Untick Preview if editing complex signs feels slow.
@@ -16,6 +16,22 @@ Sign Maker v0.5.6 requires SolidCraft 0.74.0 or newer for single-body extrusion.
 Installation requires no folder path or file access.
 
 Very long or detailed lettering can exceed SolidCraft’s 1 MiB sketch report limit. If SolidCraft 0.76 reports a command result size error for `sketch.inspect`, shorten the wording or try a simpler font.
+
+## Sign types
+
+| Type | Starting plate (width × height × thickness) | Controls |
+| --- | --- | --- |
+| Sign | 63 × 15 × 0.8 mm | Rectangle with borders and optional magnets, or Follow text. Both support mounting holes. |
+| Keyring | 55 × 20 × 3 mm | Choose Left or Right and a 3–8 mm ring hole. The default is 5 mm on the left. |
+| Garden marker | 80 × 26 × 3 mm | Set stake length (30–200 mm) and width (6–24 mm). The default 90 × 10 mm stake gives 116 mm overall height. |
+
+The default relief adds 1 mm to each backing. Changing type updates untouched dimensions. Check any sizes you entered manually as the dialog keeps custom values. Older designs default to Sign. Edit Sign can change the type of the latest editable sign.
+
+**Keyring.** The plate has 3 mm corner radii. The hole has a 2 mm outer wall and the lettering stays at least 1.5 mm clear of its inner edge. Height must accommodate the diameter plus 4 mm. Width needs the diameter plus 10.5 mm to leave a 5 mm text area. Check your split ring against the wall and backing thickness.
+
+**Garden marker.** Height refers to the label only. The centred stake and label form one plate with sloping shoulders and a 1 mm flat tip. Make the label at least 8 mm wider than the stake. The lettering stays on the label. Try a plant name on line 1 and variety on line 2.
+
+Extra font selectors appear after entering the corresponding line. Line spacing appears when a second or third line is in use. Embedded magnets and Colours start folded. A font needs an installed bold face for Bold.
 
 ## Fit up to three lines
 

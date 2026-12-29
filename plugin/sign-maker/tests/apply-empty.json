@@ -1,0 +1,10 @@
+{
+  "entry": "apply-sign-changes",
+  "params": {
+    "sign_id": "4"
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "No editable sign"
+  }
+}

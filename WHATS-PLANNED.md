@@ -1,0 +1,43 @@
+# What’s planned for Sign Maker
+
+[Back to Sign Maker](README.md) · [Using the presets](plugin/README.md#sign-types)
+
+## Available in v0.5.7
+
+**Sign** keeps the original Rectangle and Follow text workflow. **Keyring** makes a rounded tag with a left or right hole. **Garden marker** adds a tapered stake to the label. All three share the same lettering, colours, preview and Edit Sign commands.
+
+## Where new controls belong
+
+Start with the object, then show the settings that change it. A user making a plant label should be able to type “Basil”, adjust the stake and print without passing through magnet, contour or screw settings.
+
+| Decision | Home in the dialog | Example |
+| --- | --- | --- |
+| What physical object am I making? | Sign type | A keyring has a ring hole and a garden marker has a stake. |
+| What shape should the face have? | Backing & style | A circular backing could serve coasters and badges. |
+| How does it attach? | Dimensions & mounting | A hanging sign is a sign with two top holes. |
+| How should the letters print? | Lettering | Show cut depth only for engraving and fit clearance only for inserts. |
+| Am I making a set? | A separate batch command | Leave the single-sign dialog unchanged. |
+
+Keep familiar names and field order between Create and Edit. Preserve custom dimensions when changing presets. Hide irrelevant fields, fold occasional settings and keep a usable default on every path. Before adding a preset, check whether a saved combination of existing controls would do the job.
+
+## Candidates for upcoming releases
+
+These are working priorities. Versions and scope may change after print tests and feedback.
+
+| Candidate | First useful version | What to check |
+| --- | --- | --- |
+| v0.5.8 · Lettering | Engraved text, mirrored stamps for clay, then flush or removable inlays | Keep raised borders independent of cuts. Check pocket roofs, readable mirrored impressions and fit coupons. |
+| v0.5.9 · Batch labels | Paste one label per line for drawer organisers, filament bins or magnetic word tiles | Preview the footprint and count. Start with a small limit and edit a batch as one unit. |
+| v0.6.0 · Round signs | Circular badges, coasters and curved lettering along an arc | Keep text clear of the rim, holes and neighbouring letters. |
+| v0.7.0 · Replaceable signs | Slide-in inserts for door plaques and freestanding desk nameplates | Print a short rail sample before choosing the default clearance. |
+
+## Other ideas to explore
+
+- **Saved favourites** for hanging signs, magnetic fridge labels, luggage tags and pet tags. Reuse the same underlying sign or keyring.
+- **Stencils** with bridges that keep the centres of O, A and 8 attached.
+- **QR plaques** for a website or guest Wi-Fi. Generate locally, preserve a clear margin and scan a printed sample.
+- **LED lightboxes** with a removable translucent face and a cable exit. Consider a separate command if the enclosure needs its own workflow.
+
+## Before expanding the dialog
+
+Try a plain sign, a two-line keyring and a plant marker on a small desktop window. Check switching types, restoring defaults, preview, Edit Sign on an older design and undo. Compare placement maths in Blood, measure the generated SolidCraft bodies and physically check ring fit or stake strength before making durability claims.

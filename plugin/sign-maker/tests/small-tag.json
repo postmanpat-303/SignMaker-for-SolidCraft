@@ -1,0 +1,11 @@
+{
+  "entry": "create-sign",
+  "params": {
+    "sign_type": "Keyring",
+    "a_plate_height": 6
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "hole diameter plus"
+  }
+}
