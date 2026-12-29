@@ -17,40 +17,8 @@ use contour::Quality;
 
 struct Plugin;
 
-#[derive(Deserialize, Serialize)]
-struct SavedSign {
-    settings: Value,
-    features: Vec<u64>,
-    component: u64,
-}
-
-impl SavedSign {
-    fn load() -> Result<Self, PluginError> {
-        let saved = run("storage.get", json!({}))?;
-        if saved["read_only"] == true {
-            return Err(invalid("sign_id", "This sign was saved by a newer Sign Maker version."));
-        }
-        serde_json::from_value(saved["document"].clone()).map_err(|_| {
-            invalid("sign_id", "No editable sign is saved in this design. Create a sign with this version first.")
-        })
-    }
-
-    fn id(&self) -> Result<String, PluginError> {
-        self.features.last().map(u64::to_string)
-            .ok_or_else(|| invalid("sign_id", "The saved sign has no features."))
-    }
-
-    fn check_timeline(&self, timeline: &[u64]) -> Result<(), PluginError> {
-        if self.features.is_empty() || !timeline.ends_with(&self.features) {
-            return Err(invalid("sign_id",
-                "Edit Sign is available while the latest sign's features are intact at the end of the timeline."));
-        }
-        if active_component()? != self.component {
-            return Err(invalid("sign_id", "Activate the component that contains the sign, then open Edit Sign again."));
-        }
-        Ok(())
-    }
-}
+mod saved;
+use saved::Signs;
 
 struct MagnetPockets {
     centers: Vec<[f64; 2]>,
@@ -302,10 +270,10 @@ impl Guest for Plugin {
             .map_err(|error| invalid("inputs", error.to_string()))?;
         match entry.as_str() {
             "edit-sign" => {
-                let saved = SavedSign::load()?;
-                saved.check_timeline(&timeline()?)?;
+                let signs = Signs::load()?;
+                let saved = signs.selected(&settings, &timeline()?)?;
                 let id = saved.id()?;
-                let mut settings = saved.settings;
+                let mut settings = saved.settings.clone();
                 settings["sign_id"] = json!(id);
                 forms::open("apply-sign-changes", &settings.to_string())?;
                 Ok(json!({"sign_id": id}).to_string())
@@ -319,7 +287,10 @@ impl Guest for Plugin {
 }
 
 impl dialog_provider::Guest for Plugin {
-    fn update_fields(_entry: String, values: String) -> Result<String, PluginError> {
+    fn update_fields(entry: String, values: String) -> Result<String, PluginError> {
+        if entry == "edit-sign" {
+            return Signs::load()?.choices();
+        }
         let sign: Sign = serde_json::from_str(&values)
             .map_err(|error| invalid("inputs", error.to_string()))?;
         if sign.sign_type == SignType::GardenMarker {
@@ -400,17 +371,9 @@ fn save_sign(mut settings: Value, editing: bool) -> Result<Value, PluginError> {
         return sign.create();
     }
     let mut previous = timeline()?;
+    let mut signs = Signs::load()?;
     if editing {
-        let saved = SavedSign::load()?;
-        if settings["sign_id"].as_str() != Some(saved.id()?.as_str()) {
-            return Err(invalid("sign_id", "Open Edit Sign again to load the latest sign."));
-        }
-        saved.check_timeline(&previous)?;
-        previous.truncate(previous.len() - saved.features.len());
-        run("timeline.delete", json!({"features": saved.features}))?;
-        if timeline()? != previous {
-            return Err(invalid("sign_id", "Replacing this sign would remove other features."));
-        }
+        signs.remove_selected(&settings, &mut previous)?;
     }
 
     let mut result = sign.create()?;
@@ -421,9 +384,7 @@ fn save_sign(mut settings: Value, editing: bool) -> Result<Value, PluginError> {
         if let Some(fields) = settings.as_object_mut() {
             fields.remove("sign_id");
         }
-        let saved = SavedSign { settings, features: features.to_vec(), component: active_component()? };
-        result["sign_id"] = json!(saved.id()?);
-        run("storage.set", json!({"document": saved}))?;
+        result["sign_id"] = json!(signs.append(settings, features, &current)?);
     }
     Ok(result)
 }

@@ -6,6 +6,10 @@ Design editable two-colour signs, keyrings and garden markers in the SolidCraft 
 
 [![Four sign styles on a cutting mat, featuring a teal Sign Maker script sign, a gold Art Deco Studio plaque, a retro Hello sign and a green Workshop plaque](docs/sign-maker-workshop-four-styles.png)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
 
+## Local v0.5.8 preview
+
+Choose **Edit Sign**, pick a sign from the active component, then **Open Settings**. Change the lettering or dimensions and click **Apply**. Earlier versions saved only the last sign. [Editing and compatibility](plugin/README.md#edit-a-saved-sign)
+
 ## New in v0.5.7
 
 Open **Create Sign → Backing & style → Sign type**. Keep **Sign** for the usual rectangular and Follow text options, or choose a preset below. Only the relevant mounting controls appear. Extra font selectors appear when you enter another line, and Embedded magnets starts folded.
@@ -63,7 +67,7 @@ The blue section cuts through the plate at Z 2.5 mm to show the enclosed pockets
 
 - **Embedded disc magnets.** Choose preset or custom sizes and up to 32 pockets on rectangular signs. Sign Maker checks the available space and screw-hole clearance, thickens the backing as needed, and shows the pocket ceiling height for your slicer.
 - **Rounded screw tabs.** External tabs flow into the sign through wider, curved shoulders on Rectangle and Follow Text signs where the outline has room. You can still add up to four screw holes with individual positions.
-- **Edit Sign.** Reopen the most recent sign's saved settings, preview changes, and apply them in one undoable step. Edit Sign works on signs made with v0.5.3 or later, while their features are intact at the end of the timeline in the active component.
+- **Edit Sign.** In the v0.5.8 preview, select a saved sign by its lettering, type and feature number. Its generated features must still be together. Changes can be undone in one step.
 
 To embed magnets, pause your sliced print **before the first layer that bridges across the pockets**, insert the magnets, and resume. With a 6 × 2 mm disc and automatic height, the pocket ceiling is **Z 3.2 mm** above the bottom and the backing thickens to at least **4.0 mm**. See the [printing and editing instructions](plugin/README.md).
 

@@ -4,9 +4,9 @@ A native desktop plugin based on [SignMaker for SolidCraft](https://github.com/p
 
 ## Install and use
 
-Sign Maker v0.5.7 requires SolidCraft 0.74.0 or newer for single-body extrusion.
+Sign Maker v0.5.8 requires SolidCraft 0.74.0 or newer for single-body extrusion.
 
-1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.7.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
+1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.8.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
 2. Click **Create Sign** on the Model ribbon. Choose **Sign type** under **Backing & style**. With **Sign**, choose **Rectangle** or **Follow text**.
 3. Set the plate size under **Dimensions & mounting**. For signs with fasteners, set **Screw holes** to 1–4, enter the finished hole diameter, and choose a position for each hole. For **Rectangle**, choose **Inside plate** or **Outside on mounting tabs**. **Follow text** puts holes on tabs attached to the outline. Inside holes reserve space for the lettering. External tabs extend the finished dimensions beyond the backing and join it through rounded shoulders.
 4. Enter your wording under **Lettering** and pick a font. Open **Colours** to set the backing and text colours. Check the preview and click **Create Sign**.
@@ -39,11 +39,15 @@ Under **Lettering**, enter Line 1 and optionally Lines 2 and 3. Empty lines are 
 
 Choose **Left**, **Centre** or **Right** alignment and set the gap between outlines in millimetres. Sign Maker measures each line in its own font and scales the whole block together to fit the available area. Font height is a shared upper limit. Use 0 for automatic sizing. If the gaps alone take up the available height, reduce the gap or increase the sign height.
 
-## Edit the latest sign
+## Edit a saved sign
 
-On the Model ribbon, choose **Edit Sign**, click **Open Sign Settings**, then make your changes and click **Apply**. The design saves the settings from the latest sign created with v0.5.3 or later. You can turn on **Preview** while editing, or press **Ctrl+Z** after applying to restore the previous sign.
+1. Activate the component containing the sign. Finish any sketch and move the timeline marker to the end.
+2. On the Model ribbon choose **Edit Sign**. Pick a sign by its first line, type and feature number. The most recently created or edited sign appears first.
+3. Choose **Open Settings**, change the fields, then click **Apply**. Use **Undo** to restore the previous sign. If you change the document while the form is open, review the fields before applying again.
 
-Edit Sign applies while that sign's generated features are intact at the end of the timeline. If you plan to add more CAD features that reference the sign, finish editing its settings first. Signs created in earlier versions can still be edited through their native SolidCraft features.
+The plugin replaces only the selected sign and appends its new features to the timeline. Its number changes after each edit. The sign's generated features must still be together. If replacement would remove other features or break dependent operations or joints, use the native SolidCraft features instead.
+
+The design stores settings for up to 256 signs. In designs from v0.5.3 through v0.5.7 only the most recent saved sign has settings to recover. Creating or editing a sign upgrades the settings format when the design is saved. Keep a copy of the original file if you need to use an older plugin. Editing artwork from the experimental SVG build is unsupported.
 
 | Border | Shape |
 | --- | --- |

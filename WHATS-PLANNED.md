@@ -26,13 +26,14 @@ These are working priorities. Versions and scope may change after print tests an
 
 | Candidate | First useful version | What to check |
 | --- | --- | --- |
-| v0.5.8 · Lettering | Engraved text, mirrored stamps for clay, then flush or removable inlays | Keep raised borders independent of cuts. Check pocket roofs, readable mirrored impressions and fit coupons. |
+| Future · Lettering | Engraved text, mirrored stamps for clay, then flush or removable inlays | Keep raised borders independent of cuts. Check pocket roofs, readable mirrored impressions and fit coupons. |
 | v0.5.9 · Batch labels | Paste one label per line for drawer organisers, filament bins or magnetic word tiles | Preview the footprint and count. Start with a small limit and edit a batch as one unit. |
 | v0.6.0 · Round signs | Circular badges, coasters and curved lettering along an arc | Keep text clear of the rim, holes and neighbouring letters. |
 | v0.7.0 · Replaceable signs | Slide-in inserts for door plaques and freestanding desk nameplates | Print a short rail sample before choosing the default clearance. |
 
 ## Other ideas to explore
 
+- **SVG logos (deferred)**. Revisit when SolidCraft supports a native file picker in command plugins. Keep SVG controls out of Create Sign and Edit Sign until then.
 - **Saved favourites** for hanging signs, magnetic fridge labels, luggage tags and pet tags. Reuse the same underlying sign or keyring.
 - **Stencils** with bridges that keep the centres of O, A and 8 attached.
 - **QR plaques** for a website or guest Wi-Fi. Generate locally, preserve a clear margin and scan a printed sample.

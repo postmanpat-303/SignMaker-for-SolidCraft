@@ -114,6 +114,37 @@ def check_presets(cli, directory, invocation):
         print(f"Passed invalid preset rejection {params}")
 
 
+def check_edit_selection(cli, directory, invocation):
+    first = step("plugin.run", **invocation, params=dict(d_wording="Oak", b_plate_width=90))
+    second = step("plugin.run", **invocation, params=dict(d_wording="Birch", b_plate_width=120))
+    storage = step("storage.get", plugin="sign-maker")
+    measure = step("inspect.measure")
+    create = [first, second]
+    one, two, saved, model = cli_steps(cli, directory, create + [storage, measure])
+    old, untouched = saved["document"]["signs"]
+    assert old["settings"]["d_wording"] == "Oak"
+    assert untouched["settings"]["d_wording"] == "Birch"
+    assert old["features"][-1] == int(one["result"]["sign_id"])
+    params = dict(old["settings"], sign_id=one["result"]["sign_id"], d_wording="Maple", b_plate_width=75)
+    apply = step("plugin.run", **dict(invocation, entry="apply-sign-changes"), params=params)
+    changed, after, actual = cli_steps(cli, directory, create + [apply, storage, measure])[-3:]
+    other, new = after["document"]["signs"]
+    assert other == untouched and new["settings"]["d_wording"] == "Maple"
+    assert new["features"][-1] == int(changed["result"]["sign_id"])
+    assert actual["body_count"] == model["body_count"] == 4
+    widths = sorted(round(b["bbox"]["max"][0] - b["bbox"]["min"][0], 5)
+                    for b in actual["bodies"] if b["name"].startswith("Plate"))
+    assert widths == [75, 120], widths
+    for steps, expected in [(create + [apply, apply], "No editable sign"),
+                            (create + [step("timeline.delete", features=old["features"]), apply],
+                             "features are still together")]:
+        script = directory / "stale.json"
+        script.write_text(json.dumps(steps))
+        rejected = subprocess.run([cli, "run", str(script), "--results"], capture_output=True, text=True)
+        assert rejected.returncode and expected in rejected.stderr, rejected.stderr
+    print("Passed earlier sign edit, unchanged second sign, stale form and missing feature checks")
+
+
 def check(cli, archive):
     styles = {
         "None": (0, 0), "Single Line": (1, 1), "Double Line": (2, 2),
@@ -163,6 +194,8 @@ def check(cli, archive):
         permissions = installer["permissions"]
         assert not permissions["command_groups"] and not permissions["files"], permissions
         inspected, = cli_steps(cli, directory, [step("plugin.inspect", path=str(PACKAGE))])
+        check_edit_selection(cli, directory, dict(path=str(PACKAGE), approval=inspected["approval"],
+                                                  entry="create-sign"))
         check_presets(cli, directory, dict(path=str(PACKAGE), approval=inspected["approval"],
                                            entry="create-sign"))
         for params in [
