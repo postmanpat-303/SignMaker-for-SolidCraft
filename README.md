@@ -4,7 +4,7 @@ Design editable two-colour signs in the SolidCraft desktop app. Add raised lette
 
 **[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.6](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.6/sign-maker-0.5.6.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
 
-[![Three-line Makers and Co. sign with smooth Follow Text backing and four mounting tabs](docs/sign-maker-v0.5.5-tabs.png)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
+[![Four sign styles on a cutting mat, featuring a teal Sign Maker script sign, a gold Art Deco Studio plaque, a retro Hello sign and a green Workshop plaque](docs/sign-maker-workshop-four-styles.png)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
 
 ## New in v0.5.6
 
@@ -15,6 +15,8 @@ Existing designs keep their original timeline until rebuilt. If your sign is eli
 ## Smoother Follow Text contours
 
 Choose **Backing & style → Follow Text → Contour quality** in Create Sign or Edit Sign. **Automatic** fits native SolidCraft splines to curved stretches, keeps sharp turns separate and switches to straight segments for complex outlines. **Standard** uses the original segmented backing, **Fine** uses shorter segments and **Smooth** gives splines more room on detailed lettering.
+
+![Three-line Makers and Co. sign with smooth Follow Text backing and four mounting tabs](docs/sign-maker-v0.5.5-tabs.png)
 
 The sign above uses Automatic with Georgia and Arial Black. SolidCraft measured four 4 mm through-holes in the 3 mm backing. The screw holes remain circular in every mode. See the [contour settings](plugin/README.md#follow-text-backing).
 
@@ -76,7 +78,7 @@ Instead of a rectangular plate, make the backing follow the shape of the letters
 | --- | --- | --- |
 | ![Navy and cyan](docs/follow-text-gaming-room.jpg) | ![Charcoal and amber](docs/follow-text-workshop.jpg) | ![Forest green and ivory](docs/follow-text-failte.jpg) |
 
-The three gallery examples above are rendered from actual SolidCraft models generated with the released plugin. The cover and the v0.5.4 views are direct SolidCraft snapshots.
+The four-sign cover is an AI-generated illustration. The three gallery examples above are rendered from SolidCraft models generated with the released plugin. The Makers and Co. sign and the v0.5.4 views are direct SolidCraft snapshots.
 
 ## Install or update the SolidCraft plugin
 
