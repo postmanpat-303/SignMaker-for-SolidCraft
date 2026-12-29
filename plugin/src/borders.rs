@@ -17,24 +17,25 @@ impl Border {
         )
     }
 
-    pub(super) fn draw_segments(&self, width: f64, height: f64) -> Result<usize, PluginError> {
+    pub(super) fn draw_segments(&self, width: f64, height: f64) -> Result<(usize, usize), PluginError> {
         let short = width.min(height);
         let x = width / 2.0 - 0.06 * short;
         let y = height / 2.0 - 0.06 * short;
         let stroke = 0.045 * short;
+        let mut pieces = 0;
         match self {
             Self::Chamfered => {
                 for inset in [0.0, stroke] {
                     chamfer(x - inset, y - inset, 0.20 * short - inset * 0.586)?;
                 }
-                return Ok(1);
+                return Ok((1, 1));
             }
             Self::ArtDeco => {
                 for fraction in [0.0, 0.052, 0.085, 0.12] {
                     let inset = fraction * short;
                     chamfer(x - inset, y - inset, 0.28 * short - inset * 0.586)?;
                 }
-                return Ok(2);
+                return Ok((2, 2));
             }
             Self::GalleryCorners | Self::OffsetCorners => {
                 let offset = 0.075 * short;
@@ -45,8 +46,10 @@ impl Border {
                         } else {
                             0.30
                         };
+                        pieces += 1;
                         corner(x, y, length * short, stroke, sx, sy)?;
                         if matches!(self, Self::OffsetCorners) {
+                            pieces += 1;
                             corner(x - offset, y - offset, 0.13 * short, 0.028 * short, sx, sy)?;
                         }
                     }
@@ -55,6 +58,7 @@ impl Border {
             Self::SplitFrame => {
                 let gap = 0.14 * short;
                 for sx in [-1.0, 1.0] {
+                    pieces += 1;
                     polygon(&[
                         [sx * gap, y],
                         [sx * x, y],
@@ -70,6 +74,7 @@ impl Border {
             Self::TwinRails => {
                 for sy in [-1.0, 1.0] {
                     let tip = 0.09 * short;
+                    pieces += 1;
                     polygon(&[
                         [-x, sy * y],
                         [x, sy * y],
@@ -81,6 +86,7 @@ impl Border {
             Self::SideBrackets => {
                 let arm = 0.16 * short;
                 for sx in [-1.0, 1.0] {
+                    pieces += 1;
                     polygon(&[
                         [sx * (x - arm), y],
                         [sx * x, y],
@@ -108,6 +114,7 @@ impl Border {
                                 [start + dash, side * (edge - stroke)],
                                 [start, side * (edge - stroke)],
                             ];
+                            pieces += 1;
                             polygon(
                                 &points.map(|[u, v]| if horizontal { [u, v] } else { [v, u] }),
                             )?;
@@ -120,6 +127,7 @@ impl Border {
                 let rail = x - 0.20 * short;
                 for sy in [-1.0, 1.0] {
                     let level = sy * (y - 0.04 * short);
+                    pieces += 1;
                     polygon(&[
                         [-rail, level - stroke / 2.0],
                         [rail, level - stroke / 2.0],
@@ -127,6 +135,7 @@ impl Border {
                         [-rail, level + stroke / 2.0],
                     ])?;
                     for sx in [-1.0, 1.0] {
+                        pieces += 1;
                         run(
                             "sketch.circle.center",
                             json!({
@@ -138,7 +147,7 @@ impl Border {
             }
             _ => unreachable!("only segment-based borders reach this method"),
         }
-        Ok(0)
+        Ok((0, pieces))
     }
 }
 

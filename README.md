@@ -2,11 +2,17 @@
 
 Design editable two-colour signs in the SolidCraft desktop app. Add raised lettering, a rectangular or text-shaped backing, screw tabs and embedded magnet pockets.
 
-**[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.5](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.5/sign-maker-0.5.5.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
+**[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.6](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.6/sign-maker-0.5.6.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
 
 [![Three-line Makers and Co. sign with smooth Follow Text backing and four mounting tabs](docs/sign-maker-v0.5.5-tabs.png)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
 
-## New in v0.5.5
+## New in v0.5.6
+
+Sign Maker extrudes all lines of lettering and any decorative border together as one **Text** body. The backing stays separate for two-colour printing. This removes the **Combine Join** warning about separate pieces without adding connections between letters.
+
+Existing designs keep their original timeline until rebuilt. If your sign is eligible for **Edit Sign**, open it, check the preview and click **Apply Changes** to rebuild it with the new extrusion.
+
+## Smoother Follow Text contours
 
 Choose **Backing & style → Follow Text → Contour quality** in Create Sign or Edit Sign. **Automatic** fits native SolidCraft splines to curved stretches, keeps sharp turns separate and switches to straight segments for complex outlines. **Standard** uses the original segmented backing, **Fine** uses shorter segments and **Smooth** gives splines more room on detailed lettering.
 
@@ -78,11 +84,11 @@ The three gallery examples above are rendered from actual SolidCraft models gene
 2. In SolidCraft, open **Preferences → Plugins → Install plugin…** and select the ZIP. Confirm replacement if updating.
 3. Open **Sign Maker**. Enter the wording and dimensions, choose a shape and colours, and click **Create Sign**.
 
-Requires SolidCraft 0.66.0 or newer. No file or network permissions are requested. For the original rectangular-only plugin, see [v0.4.11](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/v0.4.11). For v0.49.1 or earlier see [v0.4.8](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/plugin-v0.4.8).
+Sign Maker v0.5.6 requires SolidCraft 0.74.0 or newer for single-body extrusion. For older hosts, see [v0.5.5](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/v0.5.5). No file or network permissions are requested. For the original rectangular-only plugin, see [v0.4.11](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/v0.4.11). For v0.49.1 or earlier see [v0.4.8](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/plugin-v0.4.8).
 
 ## Source and build
 
-The native Rust/WebAssembly plugin source and instructions are in [plugin/](plugin/README.md). The test suite covers borders, Follow Text, screw tabs and measured pockets up to 32. The v0.5.5 contour modes and Edit Sign were checked with SolidCraft CLI 0.74.0. The six-pocket example was also sliced in OrcaSlicer.
+The native Rust/WebAssembly plugin source and instructions are in [plugin/](plugin/README.md). The test suite covers borders, Follow Text, screw tabs and measured pockets up to 32. The v0.5.6 lettering, decorative borders, contour modes and Edit Sign were checked with SolidCraft CLI 0.74.0 and 0.76.0. The six-pocket example was also sliced in OrcaSlicer.
 
 ## Legacy standalone app
 

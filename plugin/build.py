@@ -34,6 +34,14 @@ def border_options(manifest):
     return entry["input_schema"]["properties"]["i_border"]["oneOf"]
 
 
+def check_raised_text(model, document):
+    timeline = document["timeline"]
+    assert not any(row.get("warning") or row["type"] == "CombineFeature"
+                   for row in timeline), timeline
+    accents = [b for b in model["bodies"] if b["name"].startswith("Text")]
+    assert len(accents) == 1 and accents[0]["name"] == "Text" and accents[0]["closed"], accents
+
+
 def check(cli, archive):
     styles = {
         "None": (0, 0), "Single Line": (1, 1), "Double Line": (2, 2),
@@ -56,6 +64,7 @@ def check(cli, archive):
     assert {key: value for key, value in apply_edit["input_schema"]["properties"].items()
             if key != "sign_id"} == create["input_schema"]["properties"]
     assert "x-solidcraft-preview" not in declared["runtime"]["entries"][0]["input_schema"]
+    assert "solid.combine" not in declared["runtime"]["commands"]
     assert "plugin.preview" in declared["runtime"]["commands"]
     schema = declared["runtime"]["entries"][0]["input_schema"]
     assert schema["x-solidcraft-field-order"] == "declared"
@@ -120,13 +129,14 @@ def check(cli, archive):
                 assert reply["result"]["backing_pieces"] == committed["result"]["backing_pieces"]
             print(f"Passed preview {params}: {preview_time:.2f}s vs final {final_time:.2f}s", flush=True)
         for border, width, height, wording, (rings, pieces) in cases:
-            reply, model = cli_steps(cli, directory, [
+            reply, model, document = cli_steps(cli, directory, [
                 step("plugin.run", path=str(PACKAGE), approval=inspected["approval"],
                      entry="create-sign", params=dict(
                          i_border=border, b_plate_width=width, a_plate_height=height, d_wording=wording,
                      )),
-                step("inspect.measure"),
+                step("inspect.measure"), step("document.inspect", timeline="summary", bodies=False),
             ])
+            check_raised_text(model, document)
             assert reply["result"]["border_rings"] == rings, reply
             assert reply["result"]["border_pieces"] == pieces, reply
             assert model["body_count"] == 2, model
@@ -142,6 +152,19 @@ def check(cli, archive):
             assert math.isclose(accent["bbox"]["min"][2], 0.8), accent
             assert math.isclose(accent["bbox"]["max"][2], 1.8), accent
             print(f"Passed {border} on {width} × {height} mm ({wording})", flush=True)
+        for style in ["Art Deco", "Dash Frame", "Rivet Frame", "Offset Corners"]:
+            params = dict(i_border=style, b_plate_width=165, a_plate_height=68,
+                          d_wording="Bi", d_line_2="O8", d_line_3="j!", d_spacing=3,
+                          e_font_family="Georgia", e_font_2="Arial Black")
+            reply, model, document = cli_steps(cli, directory, [
+                step("plugin.run", path=str(PACKAGE), approval=inspected["approval"],
+                     entry="create-sign", params=params),
+                step("inspect.measure"), step("document.inspect", timeline="summary", bodies=False),
+            ])
+            check_raised_text(model, document)
+            assert model["body_count"] == 2 and reply["result"]["wording"] == "Bi\nO8\nj!"
+            assert sum(row["type"] == "ExtrudeFeature" for row in document["timeline"]) == 2
+            print(f"Passed three lines with {style} and no timeline warnings")
         for wording, width, height, margin, joined, join_width in [
             ("B O i", 90, 30, 2, True, 0),
             ("GAMING ROOM", 180, 45, 3, True, 0),
@@ -181,11 +204,13 @@ def check(cli, archive):
                           c_plate_thickness=3, c_screw_hole_diameter=4,
                           c_screw_hole_count=count, c_screw_hole_placement="outside",
                           **{f"c_screw_hole_{i}": v for i, v in enumerate(positions, 1)}, **fields)
-            reply, model, drilling = cli_steps(cli, directory, [
+            reply, model, drilling, document = cli_steps(cli, directory, [
                 step("plugin.run", path=str(PACKAGE), approval=inspected["approval"],
                      entry="create-sign", params=params, preview=preview),
                 step("inspect.measure"), step("inspect.holes"),
+                step("document.inspect", timeline="summary", bodies=False),
             ])
+            check_raised_text(model, document)
             result = reply["result"]
             assert result["contour_quality"] == fields.get("h_contour_quality", "Automatic")
             assert (result["spline_count"] > 0) == expect_spline, result
@@ -219,9 +244,15 @@ def check(cli, archive):
         contour_case("detached dots", dict(d_wording="i j !", h_join_backing=False,
                                           h_outline_width=0.8), 2, True)
         contour_case("sharp turns", dict(d_wording="WAVY 8@#%", h_outline_width=1.2), 2, True)
-        contour_case("automatic fallback", dict(d_wording="WORKSHOP 0123456789",
-                     d_line_2="ABCDEFGHIJKLMNOPQRSTUVWXYZ", d_line_3="0123456789 Workshop",
+        # Many sharp turns exceed the Automatic spline budget. Keep the sketch
+        # report within the host's 1 MiB command limit even on SolidCraft 0.76.
+        contour_case("automatic fallback", dict(d_wording="WORKSHOP 01234",
+                     d_line_2="ABCDEFGHIJKLMNO", d_line_3="01234 Workshop",
                      h_outline_width=1), 0, False)
+        if subprocess.check_output([cli, "--version"], text=True).strip() == "solidcraft-cli 0.74.0":
+            contour_case("long automatic fallback", dict(d_wording="WORKSHOP 0123456789",
+                         d_line_2="ABCDEFGHIJKLMNOPQRSTUVWXYZ", d_line_3="0123456789 Workshop",
+                         h_outline_width=1), 0, False)
         for colours in [
             dict(k_plate_preset="#192B4D", m_accent_preset="#25C9D0",
                  l_plate_hex="unused", n_accent_hex="unused"),

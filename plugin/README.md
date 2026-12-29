@@ -4,14 +4,18 @@ A native desktop plugin based on [SignMaker for SolidCraft](https://github.com/p
 
 ## Install and use
 
-1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.5.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
+Sign Maker v0.5.6 requires SolidCraft 0.74.0 or newer for single-body extrusion.
+
+1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.6.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
 2. Click **Create Sign** on the Model ribbon. **Backing & style** opens at the top. Choose **Rectangle** and pick a **Border style**, or choose **Follow text** to fit the backing around the letters.
 3. Set the plate size under **Dimensions & mounting**. Set **Screw holes** to 1–4, enter the finished hole diameter, and choose a position for each hole. For **Rectangle**, choose **Inside plate** or **Outside on mounting tabs**. **Follow text** puts holes on tabs attached to the outline. Inside holes reserve space for the lettering. External tabs extend the finished dimensions beyond the backing and join it through rounded shoulders.
 4. Enter your wording under **Lettering** and pick a font. Open **Colours** to set the backing and text colours. Check the preview and click **Create Sign**.
 
-**Live 3D preview:** Preview creates separate temporary solids for text, backing and border and skips Boolean joins. Standard can simplify unmounted contours in preview. Colours are assigned; SolidCraft may tint new preview material according to its graphics preferences. The first successful preview fits the view. Create Sign still creates the full-quality grouped model. Untick Preview if editing complex signs feels slow.
+**Live 3D preview:** Preview uses the same direct extrusion as Create Sign. All letters and decorative borders share one Text body, separate from the backing. This avoids the Combine Join warning for disconnected pieces. Standard can simplify unmounted contours in preview. Colours are assigned; SolidCraft may tint new preview material according to its graphics preferences. The first successful preview fits the view. Create Sign still creates the full-quality grouped model. Untick Preview if editing complex signs feels slow.
 
 Installation requires no folder path or file access.
+
+Very long or detailed lettering can exceed SolidCraft’s 1 MiB sketch report limit. If SolidCraft 0.76 reports a command result size error for `sketch.inspect`, shorten the wording or try a simpler font.
 
 ## Fit up to three lines
 
@@ -98,7 +102,7 @@ Use the launcher when you need those fonts. It adds the Windows user-font direct
 
 ## Build and verify
 
-Install Rust, Python 3.10+, and [wasm-tools](https://github.com/bytecodealliance/wasm-tools/releases). Use the [SolidCraft 0.66.0 release](https://github.com/tangency-labs/solidcraft/releases/tag/v0.66.0) for the preview compatibility check.
+Install Rust, Python 3.10+, and [wasm-tools](https://github.com/bytecodealliance/wasm-tools/releases). Use the [SolidCraft 0.74.0 release](https://github.com/tangency-labs/solidcraft/releases/tag/v0.74.0) for the preview compatibility check.
 
 ```sh
 rustup target add wasm32-unknown-unknown

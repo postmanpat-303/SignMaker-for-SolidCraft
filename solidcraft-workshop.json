@@ -3,9 +3,9 @@
   "id": "sign-maker",
   "name": "Sign Maker",
   "kind": "plugin",
-  "version": "0.5.5",
+  "version": "0.5.6",
   "licence": "MIT",
-  "min_app_version": "0.66.0",
+  "min_app_version": "0.74.0",
   "summary": "Make two-colour signs with smooth Follow Text contours, three lines of lettering, individual fonts, curved mounting tabs and magnet pockets.",
   "description": "README.md",
   "category": "generators",
@@ -28,7 +28,7 @@
   ],
   "files": [
     {
-      "asset": "sign-maker-0.5.5.zip",
+      "asset": "sign-maker-0.5.6.zip",
       "role": "package"
     },
     {

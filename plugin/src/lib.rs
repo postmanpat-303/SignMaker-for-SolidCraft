@@ -487,9 +487,10 @@ impl Sign {
             }
         }
 
-        let mut border_bodies = Vec::new();
+        // Draw the frame first so each dash doesn't trigger another font evaluation.
+        // Text fitting measures only the points belonging to each text link.
+        let sketch = start_sketch(self.thickness)?;
         for &(outer, inner) in rings {
-            let sketch = start_sketch(self.thickness)?;
             let radius = shorter
                 * match self.border {
                     Border::Rounded => 0.20,
@@ -498,21 +499,15 @@ impl Sign {
                 };
             self.rectangle(outer * shorter, radius - outer * shorter)?;
             self.rectangle(inner * shorter, radius - inner * shorter)?;
-            border_bodies.extend(finish_and_extrude(&sketch, "Border", self.relief)?);
         }
-        let modern_rings = if self.border.uses_segments() {
-            let sketch = start_sketch(self.thickness)?;
-            let count = self.border.draw_segments(self.width, self.height)?;
-            border_bodies.extend(finish_and_extrude(&sketch, "Border", self.relief)?);
-            count
+        let (modern_rings, segments) = if self.border.uses_segments() {
+            self.border.draw_segments(self.width, self.height)?
         } else {
-            0
+            (0, 0)
         };
-        let border_pieces = border_bodies.len();
-
-        let (sketch, _) = self.fitted_text(wording, font, available, text_center)?;
-        let mut accent_bodies = finish_and_extrude(&sketch, "Text", self.relief)?;
-        accent_bodies.extend(border_bodies);
+        let border_pieces = rings.len() + segments;
+        self.fitted_text(&sketch, wording, font, available, text_center)?;
+        let accent_bodies = extrude_text(&sketch, self.relief)?;
         let mut result = json!({
             "wording": full_text, "border_rings": rings.len() + modern_rings,
             "border_pieces": border_pieces, "screw_holes": self.screw_hole_count
@@ -527,24 +522,13 @@ impl Sign {
             return preview_result(&full_text, "Rectangle", &plate_bodies, &accent_bodies,
                 plate_color, accent_color, result);
         }
-        let (accent, other_bodies) = accent_bodies
-            .split_first()
-            .ok_or_else(|| invalid("wording", "No lettering bodies were created"))?;
-        if !other_bodies.is_empty() {
-            run(
-                "solid.combine",
-                json!({
-                    "target": accent, "tools": other_bodies, "operation": "join", "touching": "one_body"
-                }),
-            )?;
-        }
         run(
             "appearance.assign",
             json!({"bodies": plate_bodies, "color": plate_color}),
         )?;
         run(
             "appearance.assign",
-            json!({"bodies": [accent], "color": accent_color}),
+            json!({"bodies": accent_bodies, "color": accent_color}),
         )?;
         Ok(result)
     }
@@ -752,16 +736,16 @@ impl Sign {
 
     fn fitted_text(
         &self,
+        sketch: &Value,
         wording: &str,
         font: &str,
         available: [f64; 2],
         text_center: [f64; 2],
-    ) -> Result<(Value, Vec<String>), PluginError> {
+    ) -> Result<Vec<String>, PluginError> {
         let align = match self.d_alignment.as_str() {
             "Left" => 0.0, "Centre" => 0.5, "Right" => 1.0,
             _ => return Err(invalid("d_alignment", "Choose Left, Centre or Right.")),
         };
-        let sketch = start_sketch(self.thickness)?;
         let initial = available[1];
         let mut lines = Vec::new();
         let mut width: f64 = 0.0;
@@ -779,7 +763,7 @@ impl Sign {
             }
             let text = run("sketch.text", params)?;
             let link = text["link"].as_str().ok_or_else(|| invalid("wording", "Missing text link"))?;
-            let (lo, hi) = text_bounds(&sketch, link)?;
+            let (lo, hi) = text_bounds(sketch, link)?;
             width = width.max(hi[0] - lo[0]);
             height += hi[1] - lo[1];
             lines.push((link.to_owned(), lo, hi));
@@ -802,7 +786,7 @@ impl Sign {
             top -= (hi[1] - lo[1]) * scale + self.d_spacing;
             links.push(link);
         }
-        Ok((sketch, links))
+        Ok(links)
     }
 
     fn create_contour(
@@ -841,7 +825,8 @@ impl Sign {
                 "Increase plate dimensions or reduce outline/bridge width",
             ));
         }
-        let (sketch, links) = self.fitted_text(wording, font, available, [0.0; 2])?;
+        let sketch = start_sketch(self.thickness)?;
+        let links = self.fitted_text(&sketch, wording, font, available, [0.0; 2])?;
         let geometry = run("sketch.inspect", json!({"sketch": sketch}))?;
         let mut quality = self.h_contour_quality;
         let outline = |quality| contour::backing(
@@ -860,7 +845,7 @@ impl Sign {
             outline(quality)
         }).map_err(|e| invalid("h_backing", e))?;
         let directions = self.hole_directions()?;
-        let accent_bodies = finish_and_extrude(&sketch, "Text", self.relief)?;
+        let accent_bodies = extrude_text(&sketch, self.relief)?;
         let paths = if quality == Quality::Standard && preview && directions.is_empty() {
             // Simplify the viewport outline while keeping the linked text exact.
             let tolerance = (self.outline_width * 0.12).min(0.20);
@@ -890,17 +875,8 @@ impl Sign {
                     "screw_holes": directions.len()
                 }));
         }
-        let (accent, others) = accent_bodies
-            .split_first()
-            .ok_or_else(|| invalid("wording", "No lettering bodies were created"))?;
-        if !others.is_empty() {
-            run(
-                "solid.combine",
-                json!({"target":accent,"tools":others,"operation":"join","touching":"one_body"}),
-            )?;
-        }
         run("appearance.assign", json!({"bodies":plate_bodies,"color":plate_color}))?;
-        run("appearance.assign", json!({"bodies":[accent],"color":accent_color}))?;
+        run("appearance.assign", json!({"bodies":accent_bodies,"color":accent_color}))?;
         Ok(json!({
             "wording":wording, "backing":"Contour", "backing_pieces":backing_pieces,
             "contour_quality":quality, "spline_count":splines, "outline_vertices":vertex_count,
@@ -958,7 +934,6 @@ fn text_bounds(sketch: &Value, link: &str) -> Result<([f64; 2], [f64; 2]), Plugi
     Ok((low, high))
 }
 
-// Keep the preview's bodies separate, avoiding the costly Boolean joins.
 // The host discards them after drawing. Fit is applied only once per open dialog.
 fn preview_result(
     wording: &str,
@@ -983,12 +958,15 @@ fn preview_result(
     Ok(result)
 }
 
-fn finish_and_extrude(
-    sketch: &Value,
-    name: &str,
-    distance: f64,
-) -> Result<Vec<String>, PluginError> {
-    extrude_profile(sketch, name, distance, None)
+fn extrude_text(sketch: &Value, distance: f64) -> Result<Vec<String>, PluginError> {
+    // Group disconnected profiles directly, without a disjoint Boolean join.
+    let bodies = extrude(sketch, json!({
+        "distance": distance, "body_name": "Text", "touching": "one_body"
+    }))?;
+    if bodies.len() != 1 {
+        return Err(invalid("wording", "Expected one raised lettering body"));
+    }
+    Ok(bodies)
 }
 
 fn extrude_profile(
@@ -997,13 +975,17 @@ fn extrude_profile(
     distance: f64,
     point: Option<[f64; 2]>,
 ) -> Result<Vec<String>, PluginError> {
-    run("sketch.finish", json!({}))?;
-    let mut args = json!({
-        "sketch": sketch, "operation": "new", "distance": distance, "body_name": name
-    });
+    let mut args = json!({"distance": distance, "body_name": name});
     if let Some(point) = point {
         args["profiles"] = json!([{"point": point}]);
     }
+    extrude(sketch, args)
+}
+
+fn extrude(sketch: &Value, mut args: Value) -> Result<Vec<String>, PluginError> {
+    run("sketch.finish", json!({}))?;
+    args["sketch"] = sketch.clone();
+    args["operation"] = json!("new");
     let result = run("solid.extrude", args)?;
     serde_json::from_value(result["created_bodies"].clone())
         .map_err(|error| invalid("extrude", error.to_string()))

@@ -1,7 +1,7 @@
 {
   "id": "sign-maker",
   "name": "Sign Maker",
-  "version": "0.5.5",
+  "version": "0.5.6",
   "description": "Make two-colour signs with up to three fitted lines, individual fonts, borders, mounting tabs and balanced magnet pockets. Edit your latest sign in place. By Del (postmanpat).",
   "capabilities": [
     "commands@0.2",
@@ -25,7 +25,6 @@
       "sketch.edit_text",
       "sketch.finish",
       "solid.extrude",
-      "solid.combine",
       "appearance.assign",
       "solid.cylinder",
       "document.inspect",
@@ -2028,5 +2027,5 @@
     },
     "data_format": 1
   },
-  "min_host_version": "0.66.0"
+  "min_host_version": "0.74.0"
 }
