@@ -1,0 +1,48 @@
+namespace signmaker
+
+priv fn example() -> Request {
+    return Request { width: 25.0, height: 24.0, thickness: 0.8, count: 6, size: "6x2",
+        diameter: 0.0, depth: 0.0, pause: 0.0, screw_radius: 0.0, holes: [] }
+}
+
+test "six pockets" {
+    let .Some(p) = plan(example())? else { fail Invalid { field: "missing" } }
+    assert p.centers.len() == 6
+    assert p.backing == 4.0
+    assert p.pause == 3.2
+}
+
+test "exact 12 mm fit" {
+    let r = example()
+    r.size = "10x3"
+    r.count = 1
+    r.width = 12.0
+    let .Some(p) = plan(r)? else { fail Invalid { field: "missing" } }
+    assert p.centers[0].x == 0.0
+    assert p.centers[0].y == 0.0
+    assert p.backing == 5.0
+}
+
+test "slightly undersized" {
+    assert report("11.999,24,2,1,10x3,0,0,0,0") == "error,magnet_count"
+}
+
+test "reject low floor and excessive pause" {
+    assert report("63,24,2,1,6x2,0,0,2.99,0") == "error,magnet_pause_height"
+    assert report("63,24,2,1,6x2,0,0,99.21,0") == "error,magnet_pause_height"
+}
+
+test "disabled and excessive counts" {
+    assert report("63,24,2,0,custom,0,0,0,0") == "off"
+    assert report("63,24,2,33,6x2,0,0,0,0") == "error,magnet_count"
+}
+
+test "blocked by screw" {
+    assert report("9,9,2,1,6x2,0,0,0,1.5,0,0") == "error,magnet_count"
+}
+
+test "custom size and malformed rows" {
+    assert report("63,24,2,1,custom,26,2,0,0") == "error,magnet_size"
+    assert report("63,24") == "error,input"
+    assert report("63,24,2,1,custom,7,2,0,1,6") == "error,input"
+}

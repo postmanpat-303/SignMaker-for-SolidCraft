@@ -1,0 +1,47 @@
+// Standalone harness. compare.py inserts the checkout's Rust source at each marker.
+use std::io::{self, BufRead};
+type PluginError = String;
+fn invalid(field: &str, _: impl Into<String>) -> PluginError { field.to_owned() }
+
+struct Sign {
+    width: f64, height: f64, thickness: f64, relief: f64, font_height: f64,
+    magnet_count: usize, magnet_size: String, magnet_diameter: f64,
+    magnet_thickness: f64, magnet_pause_height: Option<f64>,
+}
+
+// POCKETS
+// CONSTANTS
+impl Sign {
+    // FUNCTIONS
+    fn validate(&self) -> Result<(), PluginError> {
+        // VALIDATION
+        Ok(())
+    }
+}
+
+fn evaluate(line: &str) -> Result<String, PluginError> {
+    let a: Vec<_> = line.split(',').collect();
+    let number = |i: usize| a[i].parse::<f64>().unwrap();
+    let mut sign = Sign {
+        width: number(0), height: number(1), thickness: number(2),
+        relief: 1.0, font_height: 0.0, magnet_count: a[3].parse().unwrap(),
+        magnet_size: a[4].into(), magnet_diameter: number(5),
+        magnet_thickness: number(6), magnet_pause_height: Some(number(7)),
+    };
+    sign.validate()?;
+    let holes: Vec<_> = (9..a.len()).step_by(2).map(|i| [number(i), number(i+1)]).collect();
+    let Some(pockets) = sign.magnet_pockets(&holes, number(8))? else {
+        return Ok("off".into());
+    };
+    // BACKING
+    let mut out = format!("ok,{},{},{},{},{}", pockets.diameter, pockets.depth,
+                          pockets.floor, pockets.pause_height, sign.thickness);
+    for [x,y] in pockets.centers { out.push_str(&format!(",{x},{y}")); }
+    Ok(out)
+}
+
+fn main() {
+    for s in io::stdin().lock().lines() {
+        println!("{}", evaluate(&s.unwrap()).unwrap_or_else(|field| format!("error,{field}")));
+    }
+}

@@ -1,0 +1,45 @@
+namespace signmaker
+
+priv fn read_request(line: str) -> Request fails { std.Malformed, std.Overflow } {
+    let a = line.split(",")
+    if a.len() < 9 || (a.len() - 9) % 2 != 0 { fail std.Malformed { at: line.len() } }
+    let holes: Vec<Point> = []
+    for i in 0..((a.len() - 9) / 2) {
+        holes.push(Point { x: std.num.parse_f64(a[9 + 2 * i])?, y: std.num.parse_f64(a[10 + 2 * i])? })
+    }
+    return Request {
+        width: std.num.parse_f64(a[0])?
+        height: std.num.parse_f64(a[1])?
+        thickness: std.num.parse_f64(a[2])?
+        count: std.num.parse_u64(a[3])?
+        size: a[4].clone()
+        diameter: std.num.parse_f64(a[5])?
+        depth: std.num.parse_f64(a[6])?
+        pause: std.num.parse_f64(a[7])?
+        screw_radius: std.num.parse_f64(a[8])?
+        holes
+    }
+}
+
+priv fn report(line: str) -> str {
+    let r = read_request(line) catch {
+        std.Malformed { .. } => { return "error,input" }
+        std.Overflow {} => { return "error,input" }
+    }
+    let result = plan(r) catch { Invalid { field } => { return "error,$field" } }
+    let .Some(p) = result else { return "off" }
+    let out = "ok,${p.diameter},${p.depth},${p.floor},${p.pause},${p.backing}"
+    for center in p.centers { out.push(",${center.x},${center.y}") }
+    return out
+}
+
+pub fn main() fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host } {
+        let input = std.sys.Stdio.read_all_bytes(16777216)?.to_str()?
+        for line in input.lines() {
+            if !line.trim().is_empty() {
+                std.sys.Stdio.write_out("${report(line.trim())}\n")?
+            }
+        }
+    }
+}

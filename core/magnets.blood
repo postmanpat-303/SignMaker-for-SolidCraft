@@ -1,0 +1,118 @@
+namespace signmaker
+
+priv const WALL: f64 = 0.8
+priv const EPS: f64 = 0.00000001
+
+@derive(Copy)
+pub struct Point { pub x: f64, pub y: f64 }
+
+pub struct Request {
+    pub width: f64
+    pub height: f64
+    pub thickness: f64
+    pub count: u64
+    pub size: str
+    pub diameter: f64
+    pub depth: f64
+    pub pause: f64
+    pub screw_radius: f64
+    pub holes: Vec<Point>
+}
+
+pub struct Invalid { pub field: str }
+
+pub struct Plan {
+    pub diameter: f64
+    pub depth: f64
+    pub floor: f64
+    pub pause: f64
+    pub backing: f64
+    pub centers: Vec<Point>
+}
+
+priv fn within(x: f64, low: f64, high: f64) -> bool {
+    return x >= low && x <= high
+}
+
+priv fn capacity(span: f64, pitch: f64) -> u64 {
+    return std.num.min(32, (span / pitch + EPS).floor().to_u64() + 1)
+}
+
+priv fn coordinate(i: u64, n: u64, span: f64) -> f64 {
+    if n == 1 { return 0.0 }
+    return (i.to_f64() / (n - 1).to_f64() - 0.5) * span
+}
+
+priv fn clear_of_holes(p: Point, holes: Vec<Point>, distance: f64) -> bool {
+    for h in holes {
+        if (p.x - h.x).hypot(p.y - h.y) < distance { return false }
+    }
+    return true
+}
+
+priv fn layout(r: Request, diameter: f64) -> Vec<Point> fails { Invalid } {
+    let w = r.width - diameter - 2.0 * WALL
+    let h = r.height - diameter - 2.0 * WALL
+    // Accept roundoff at exact wall contact, never a negative grid span.
+    if w < -EPS || h < -EPS { fail Invalid { field: "magnet_count" } }
+    let pitch = diameter + WALL
+    let distance = diameter / 2.0 + r.screw_radius + WALL
+    for rows in 1..=capacity(h.max(0.0), pitch) {
+        for cols in 1..=capacity(w.max(0.0), pitch) {
+            if rows * cols < r.count { continue }
+            // Same order as the plugin: spread, compact, narrow, shallow.
+            for mode in 0..4 {
+                let sx = if mode == 0 || mode == 3 { w.max(0.0) } else { pitch * (cols - 1).to_f64() }
+                let sy = if mode == 0 || mode == 2 { h.max(0.0) } else { pitch * (rows - 1).to_f64() }
+                let valid: Vec<Point> = []
+                for row in 0..rows {
+                    for col in 0..cols {
+                        let p = Point { x: coordinate(col, cols, sx), y: coordinate(row, rows, sy) }
+                        if clear_of_holes(p, r.holes, distance) { valid.push(p) }
+                    }
+                }
+                if valid.len() >= r.count {
+                    let result: Vec<Point> = []
+                    for i in 0..r.count {
+                        result.push(valid[(2 * i + 1) * valid.len() / (2 * r.count)])
+                    }
+                    return result
+                }
+            }
+        }
+    }
+    fail Invalid { field: "magnet_count" }
+}
+
+pub fn plan(r: Request) -> Option<Plan> fails { Invalid } {
+    if !within(r.width, 5.0, 1000.0) { fail Invalid { field: "width" } }
+    if !within(r.height, 5.0, 1000.0) { fail Invalid { field: "height" } }
+    if !within(r.thickness, 0.2, 100.0) { fail Invalid { field: "thickness" } }
+    if r.count == 0 { return .None }
+    if r.count > 32 { fail Invalid { field: "magnet_count" } }
+    let d = r.diameter
+    let t = r.depth
+    if r.size == "6x2" {
+        d = 6.0
+        t = 2.0
+    } else if r.size == "8x3" {
+        d = 8.0
+        t = 3.0
+    } else if r.size == "10x3" {
+        d = 10.0
+        t = 3.0
+    } else if r.size != "custom" { fail Invalid { field: "magnet_size" } }
+    if !within(d, 2.0, 25.0) || !within(t, 0.5, 10.0) { fail Invalid { field: "magnet_size" } }
+    let diameter = d + 0.4
+    let depth = t + 0.2
+    let pause = if r.pause == 0.0 { 1.0 + depth } else { r.pause }
+    let floor = pause - depth
+    if !pause.is_finite() || floor < WALL - EPS || pause + WALL > 100.0 {
+        fail Invalid { field: "magnet_pause_height" }
+    }
+    if !r.screw_radius.is_finite() || r.screw_radius < 0.0 { fail Invalid { field: "screw_radius" } }
+    for p in r.holes {
+        if !p.x.is_finite() || !p.y.is_finite() { fail Invalid { field: "holes" } }
+    }
+    return .Some(Plan { diameter, depth, floor, pause, backing: r.thickness.max(pause + WALL), centers: layout(r, diameter)? })
+}
