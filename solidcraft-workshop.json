@@ -3,10 +3,10 @@
   "id": "sign-maker",
   "name": "Sign Maker",
   "kind": "plugin",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "licence": "MIT",
   "min_app_version": "0.66.0",
-  "summary": "Fit three lines with individual fonts, add decorative borders and curved tabs, and balance embedded magnet pockets on two-colour signs.",
+  "summary": "Make two-colour signs with smooth Follow Text contours, three lines of lettering, individual fonts, curved mounting tabs and magnet pockets.",
   "description": "README.md",
   "category": "generators",
   "tags": [
@@ -28,8 +28,12 @@
   ],
   "files": [
     {
-      "asset": "sign-maker-0.5.4.zip",
+      "asset": "sign-maker-0.5.5.zip",
       "role": "package"
+    },
+    {
+      "path": "docs/sign-maker-v0.5.5-tabs.png",
+      "role": "image"
     },
     {
       "path": "docs/sign-maker-v0.5.4-studio.png",

@@ -7,7 +7,14 @@ use clipper2_rust::{
 use serde_json::Value;
 
 const PRECISION: i32 = 4;
-const TOLERANCE: f64 = 0.035;
+#[derive(Clone, Copy, PartialEq, serde::Deserialize, serde::Serialize)]
+pub enum Quality { Automatic, Standard, Fine, Smooth }
+
+impl Quality {
+    fn tolerance(self) -> f64 {
+        if self == Self::Standard { 0.035 } else { 0.006 }
+    }
+}
 
 #[derive(Clone)]
 struct Edge {
@@ -39,21 +46,21 @@ fn conic(a: PointD, b: PointD, c: PointD, w: f64, t: f64) -> PointD {
     )
 }
 
-fn sample(a: PointD, b: PointD, c: PointD, w: f64, lo: f64, hi: f64, depth: u8, out: &mut PathD) {
+fn sample(a: PointD, b: PointD, c: PointD, w: f64, lo: f64, hi: f64, depth: u8, tolerance: f64, out: &mut PathD) {
     let mid = (lo + hi) * 0.5;
     let p = conic(a, b, c, w, lo);
     let q = conic(a, b, c, w, hi);
     let m = conic(a, b, c, w, mid);
     let chord = PointD::new((p.x + q.x) * 0.5, (p.y + q.y) * 0.5);
-    if depth < 12 && dist2(m, chord) > TOLERANCE * TOLERANCE {
-        sample(a, b, c, w, lo, mid, depth + 1, out);
-        sample(a, b, c, w, mid, hi, depth + 1, out);
+    if depth < 12 && dist2(m, chord) > tolerance * tolerance {
+        sample(a, b, c, w, lo, mid, depth + 1, tolerance, out);
+        sample(a, b, c, w, mid, hi, depth + 1, tolerance, out);
     } else {
         out.push(q);
     }
 }
 
-fn outlines(sketch: &Value, link: &str) -> Result<PathsD, String> {
+fn outlines(sketch: &Value, link: &str, tolerance: f64) -> Result<PathsD, String> {
     let mut edges = Vec::new();
     for curve in sketch["curves"].as_array().ok_or("No sketch curves")? {
         if curve["link"].as_str() != Some(link) {
@@ -70,7 +77,7 @@ fn outlines(sketch: &Value, link: &str) -> Result<PathsD, String> {
                 if !(0.0..1.0).contains(&rho) || rho == 0.0 {
                     return Err("Unsupported conic weight".into());
                 }
-                sample(a, b, c, rho / (1.0 - rho), 0.0, 1.0, 0, &mut points);
+                sample(a, b, c, rho / (1.0 - rho), 0.0, 1.0, 0, tolerance, &mut points);
             }
             _ => return Err("This font contains an unsupported curve type".into()),
         }
@@ -177,6 +184,7 @@ fn bridge_strip(
     closest_b: PointD,
     width: f64,
     margin: f64,
+    tolerance: f64,
 ) -> PathsD {
     let (a_box, b_box) = (bounds(a), bounds(b));
     let (left, right, l, r) = if a_box[2] <= b_box[0] {
@@ -220,7 +228,7 @@ fn bridge_strip(
         EndType::Round,
         2.0,
         PRECISION,
-        TOLERANCE,
+        tolerance,
     )
 }
 
@@ -238,10 +246,12 @@ pub fn backing(
     margin: f64,
     connect: bool,
     bridge: f64,
+    quality: Quality,
 ) -> Result<PathsD, String> {
+    let tolerance = quality.tolerance();
     let mut raw = PathsD::new();
     for link in links {
-        raw.extend(outlines(sketch, link)?);
+        raw.extend(outlines(sketch, link, tolerance)?);
     }
     let filled = outside(union_subjects_d(&raw, FillRule::NonZero, PRECISION));
     let mut paths = outside(inflate_paths_d(
@@ -251,7 +261,7 @@ pub fn backing(
         EndType::Polygon,
         2.0,
         PRECISION,
-        TOLERANCE,
+        tolerance,
     ));
     if paths.is_empty() {
         return Err("No backing generated".into());
@@ -275,7 +285,7 @@ pub fn backing(
                 continue;
             }
             parent[x] = y;
-            strips.extend(bridge_strip(&paths[i], &paths[j], a, b, bridge, margin));
+            strips.extend(bridge_strip(&paths[i], &paths[j], a, b, bridge, margin, tolerance));
         }
         // Keep connectors within the original offset silhouette's overall
         // limits, including automatically sized links on small signs.
@@ -316,7 +326,7 @@ pub fn backing(
     // Reduce tiny straight segments before passing to the sketch solver.
     let mut result = Vec::new();
     for path in paths {
-        let p = simplify_path(&path, 0.015, true);
+        let p = simplify_path(&path, if quality == Quality::Standard { 0.015 } else { 0.003 }, true);
         if p.len() >= 3 && area(&p) > 1e-6 {
             result.push(p);
         }
@@ -390,6 +400,7 @@ pub fn mounting_tabs(
     mut paths: PathsD,
     directions: &[[f64; 2]],
     hole_radius: f64,
+    quality: Quality,
 ) -> Result<(PathsD, Vec<MountingTab>), String> {
     let rim = hole_radius + 1.6;
     let mut tabs: Vec<MountingTab> = Vec::new();
@@ -424,7 +435,7 @@ pub fn mounting_tabs(
         }
         outlines.extend(inflate_paths_d(
             &vec![vec![anchor, center]], rim, JoinType::Round, EndType::Round,
-            2.0, PRECISION, TOLERANCE,
+            2.0, PRECISION, quality.tolerance(),
         ));
         if let Some(shoulders) = tab_shoulders(backing, anchor, [x, y], offset, rim) {
             blended_shoulders.push(shoulders);
@@ -449,4 +460,74 @@ pub fn mounting_tabs(
     // Preserve the original islands in that case.
     let result = if blended.len() == mounted.len() && attached(&blended) { blended } else { mounted };
     Ok((result, tabs))
+}
+
+
+// SolidCraft discards a transaction after a failed command. Choose a safe
+// representation before opening the sketch, including for tab shoulders.
+pub struct Span {
+    pub points: Vec<[f64; 2]>,
+    pub spline: bool,
+    pub closed: bool,
+}
+
+fn polygon(path: &PathD) -> Vec<Span> {
+    vec![Span {
+        points: path.iter().map(|p| [p.x, p.y]).collect(),
+        spline: false,
+        closed: true,
+    }]
+}
+
+pub fn plan(path: &PathD, quality: Quality, budget: usize) -> Vec<Span> {
+    let n = path.len();
+    if !matches!(quality, Quality::Automatic | Quality::Smooth) || n < 5 {
+        return polygon(path);
+    }
+    // Stop at abrupt turns so a spline cannot round a notch into a loop.
+    let mut breaks = Vec::new();
+    for i in 0..n {
+        let a = path[(i+n-1)%n];
+        let b = path[i];
+        let c = path[(i+1)%n];
+        let dot = (b.x-a.x)*(c.x-b.x) + (b.y-a.y)*(c.y-b.y);
+        if dot < 0.85 * (dist2(a,b)*dist2(b,c)).sqrt() {
+            breaks.push(i);
+        }
+    }
+    let periodic = breaks.is_empty();
+    if periodic { breaks.push(0); }
+    if !periodic && breaks.len() == 1 {
+        breaks.push((breaks[0]+n/2)%n);
+        breaks.sort_unstable();
+    }
+    // Reserve room in the 256-call transaction for text, extrusions, holes
+    // and appearances. The caller budgets across all disconnected islands.
+    if breaks.len() > budget { return polygon(path); }
+    let mut spans = Vec::new();
+    for (i, &start) in breaks.iter().enumerate() {
+        let end = breaks.get(i+1).copied().unwrap_or(breaks[0]+n);
+        let mut points = Vec::new();
+        for j in start..end {
+            let a = path[j%n];
+            let b = path[(j+1)%n];
+            points.push([a.x,a.y]);
+            // Constrain the spline between distant samples on straight strokes.
+            let steps = (dist2(a,b).sqrt()/1.5).ceil().min(128.0) as usize;
+            if end-start >= 4 {
+                for k in 1..steps {
+                    let t = k as f64 / steps as f64;
+                    points.push([a.x+t*(b.x-a.x),a.y+t*(b.y-a.y)]);
+                }
+            }
+        }
+        let last = path[end%n];
+        if !periodic { points.push([last.x,last.y]); }
+        // The fit solver can keep at most 500 points. In Automatic mode
+        // never rely on it being able to discard any particular sample.
+        if points.len() > 500 && quality == Quality::Automatic { return polygon(path); }
+        let spline = end-start >= 4 && points.len() <= 10000;
+        spans.push(Span { points, spline, closed: periodic });
+    }
+    spans
 }

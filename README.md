@@ -2,11 +2,17 @@
 
 Design editable two-colour signs in the SolidCraft desktop app. Add raised lettering, a rectangular or text-shaped backing, screw tabs and embedded magnet pockets.
 
-**[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.4](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.4/sign-maker-0.5.4.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
+**[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.5](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.5/sign-maker-0.5.5.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
 
-[![Three-line Maker Studio plaque in Georgia and Arial Black with an Art Deco border and curved screw tabs](docs/sign-maker-v0.5.4-studio.png)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
+[![Three-line Makers and Co. sign with smooth Follow Text backing and four mounting tabs](docs/sign-maker-v0.5.5-tabs.png)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
 
-## New in v0.5.4
+## New in v0.5.5
+
+Choose **Backing & style → Follow Text → Contour quality** in Create Sign or Edit Sign. **Automatic** fits native SolidCraft splines to curved stretches, keeps sharp turns separate and switches to straight segments for complex outlines. **Standard** uses the original segmented backing, **Fine** uses shorter segments and **Smooth** gives splines more room on detailed lettering.
+
+The sign above uses Automatic with Georgia and Arial Black. SolidCraft measured four 4 mm through-holes in the 3 mm backing. The screw holes remain circular in every mode. See the [contour settings](plugin/README.md#follow-text-backing).
+
+## Features added in v0.5.4
 
 - Fit up to three lines on Rectangle and Follow Text signs. Pick a different font for each line, choose left, centre or right alignment and set the gap in millimetres.
 - Arrange magnets in mirrored rows when space allows. Five pockets typically give four corners and a centre.
@@ -15,6 +21,8 @@ Design editable two-colour signs in the SolidCraft desktop app. Add raised lette
 See the [lettering controls](plugin/README.md#fit-up-to-three-lines) and [Blood verification results](core/README.md).
 
 ### Made in SolidCraft with v0.5.4
+
+[![Three-line Maker Studio plaque in Georgia and Arial Black with an Art Deco border and curved screw tabs](docs/sign-maker-v0.5.4-studio.png)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
 
 The 150 × 82 mm Maker Studio plaque above uses Georgia for the first and third lines and Arial Black for the middle line. The curved screw tabs extend beyond the plate.
 
@@ -54,7 +62,7 @@ Instead of a rectangular plate, make the backing follow the shape of the letters
 | --- | --- | --- |
 | ![Navy and cyan](docs/follow-text-gaming-room.jpg) | ![Charcoal and amber](docs/follow-text-workshop.jpg) | ![Forest green and ivory](docs/follow-text-failte.jpg) |
 
-The three gallery examples above are rendered from actual SolidCraft models generated with the released plugin. The cover and both v0.5.4 views are direct SolidCraft snapshots.
+The three gallery examples above are rendered from actual SolidCraft models generated with the released plugin. The cover and the v0.5.4 views are direct SolidCraft snapshots.
 
 ## Install or update the SolidCraft plugin
 
@@ -66,7 +74,7 @@ Requires SolidCraft 0.66.0 or newer. No file or network permissions are requeste
 
 ## Source and build
 
-The native Rust/WebAssembly plugin source and instructions are in [plugin/](plugin/README.md). The test suite covers borders, Follow Text, screw tabs and measured pockets up to 32. Edit Sign was tested in the Windows desktop app, including Undo and save/reopen. The six-pocket example was also sliced in OrcaSlicer.
+The native Rust/WebAssembly plugin source and instructions are in [plugin/](plugin/README.md). The test suite covers borders, Follow Text, screw tabs and measured pockets up to 32. The v0.5.5 contour modes and Edit Sign were checked with SolidCraft CLI 0.74.0. The six-pocket example was also sliced in OrcaSlicer.
 
 ## Legacy standalone app
 

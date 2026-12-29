@@ -1,7 +1,7 @@
 {
   "id": "sign-maker",
   "name": "Sign Maker",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "description": "Make two-colour signs with up to three fitted lines, individual fonts, borders, mounting tabs and balanced magnet pockets. Edit your latest sign in place. By Del (postmanpat).",
   "capabilities": [
     "commands@0.2",
@@ -18,6 +18,7 @@
       "sketch.rectangle.two_point",
       "sketch.rectangle.rounded",
       "sketch.line",
+      "sketch.spline.fit_tolerance",
       "sketch.circle.center",
       "sketch.text",
       "sketch.inspect",
@@ -192,6 +193,17 @@
                     }
                   }
                 ]
+              }
+            },
+            "h_contour_quality": {
+              "type": "string",
+              "title": "Contour quality",
+              "default": "Automatic",
+              "enum": ["Automatic", "Standard", "Fine", "Smooth"],
+              "description": "Automatic fits curves where practical and uses Fine segments for complex outlines. Standard uses the original segments. Smooth prioritises native splines.",
+              "x-solidcraft-visible-when": {
+                "field": "h_backing",
+                "eq": "Contour"
               }
             },
             "b_plate_width": {
@@ -1179,6 +1191,17 @@
                     }
                   }
                 ]
+              }
+            },
+            "h_contour_quality": {
+              "type": "string",
+              "title": "Contour quality",
+              "default": "Automatic",
+              "enum": ["Automatic", "Standard", "Fine", "Smooth"],
+              "description": "Automatic fits curves where practical and uses Fine segments for complex outlines. Standard uses the original segments. Smooth prioritises native splines.",
+              "x-solidcraft-visible-when": {
+                "field": "h_backing",
+                "eq": "Contour"
               }
             },
             "b_plate_width": {

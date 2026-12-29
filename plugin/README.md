@@ -4,12 +4,12 @@ A native desktop plugin based on [SignMaker for SolidCraft](https://github.com/p
 
 ## Install and use
 
-1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.4.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
+1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.5.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
 2. Click **Create Sign** on the Model ribbon. **Backing & style** opens at the top. Choose **Rectangle** and pick a **Border style**, or choose **Follow text** to fit the backing around the letters.
 3. Set the plate size under **Dimensions & mounting**. Set **Screw holes** to 1–4, enter the finished hole diameter, and choose a position for each hole. For **Rectangle**, choose **Inside plate** or **Outside on mounting tabs**. **Follow text** puts holes on tabs attached to the outline. Inside holes reserve space for the lettering. External tabs extend the finished dimensions beyond the backing and join it through rounded shoulders.
 4. Enter your wording under **Lettering** and pick a font. Open **Colours** to set the backing and text colours. Check the preview and click **Create Sign**.
 
-**Live 3D preview:** Preview creates separate temporary solids for text, backing and border, simplifies the Follow text backing outline, and skips Boolean joins. Colours are assigned; SolidCraft may tint new preview material according to its graphics preferences. The first successful preview fits the view. Create Sign still creates the full-quality grouped model. Untick Preview if editing complex signs feels slow.
+**Live 3D preview:** Preview creates separate temporary solids for text, backing and border and skips Boolean joins. Standard can simplify unmounted contours in preview. Colours are assigned; SolidCraft may tint new preview material according to its graphics preferences. The first successful preview fits the view. Create Sign still creates the full-quality grouped model. Untick Preview if editing complex signs feels slow.
 
 Installation requires no folder path or file access.
 
@@ -47,7 +47,7 @@ The plugin sizes the inset, stroke, gap and corner radius from the shorter plate
 
 This first build covers raised signs and two-colour model geometry. Flush inlay, dimension sheets, and the companion app’s slicer-specific 3MF packaging are outside this build.
 
-## Follow text backing (0.5.0)
+## Follow text backing
 
 Choose **Backing & style → Shape → Follow text** to generate a custom backing from the fitted lettering instead of a rectangle. Plate dimensions are the maximum overall size; the contour will normally be smaller. The lettering remains the original SolidCraft text.
 
@@ -57,7 +57,20 @@ Choose **Backing & style → Shape → Follow text** to generate a custom backin
 - Letter counters (e.g. O, B and A) remain visible in the raised text, but are filled on the backing.
 - Existing decorative borders apply only to Rectangle; irrelevant controls are hidden automatically. The contour and lettering retain independently assigned colours and heights.
 
-The outline is sampled from SolidCraft's linked line/conic font geometry, offset and united with Clipper2-Rust, then created as native closed sketch polylines and extrusions. Curves on the backing are approximated by short straight segments. The raised lettering uses the native curves. Use **Edit Sign** to change wording and regenerate the backing together.
+### Contour quality
+
+Choose a setting in Create Sign or Edit Sign. Rectangle signs ignore this control. Opening older settings without a quality selection uses Automatic. Select Standard to reproduce the earlier contour algorithm.
+
+| Setting | How the backing is drawn |
+| --- | --- |
+| Automatic (default) | Fits native splines where practical. Complex paths use Fine segments. If the fine outline cannot be built locally, the plugin retries Standard before drawing. |
+| Standard | Uses the original 0.035 mm sampling tolerance and a lighter preview for unmounted signs. |
+| Fine | Samples at 0.006 mm and keeps the outline as straight segments. |
+| Smooth | Allows more spline spans than Automatic and asks SolidCraft to reduce dense samples to a fitted curve. |
+
+The plugin traces SolidCraft font outlines, expands and joins them with Clipper2-Rust, and adds any tab shoulders before fitting curves. It separates sharp turns and uses a 0.012 mm fit tolerance at the sampled points. This is not a bound on the finished part size. Screw bores remain circles and lettering keeps its original curves.
+
+If the host rejects a spline, the transaction is cancelled. Choose Fine and try again. For unusually long wording, use Standard or split it into shorter lines. Inspect the preview after changing the quality of an existing mounted sign, as the sampled outline can shift tab positions slightly.
 
 Suggested starting settings: GAMING ROOM, 180 × 45 mm limits, 2.4 mm backing thickness, 1.6 mm raised depth, 2.5 mm outline and automatic join width (0), Navy and Cyan.
 

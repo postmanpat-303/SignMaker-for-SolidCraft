@@ -66,6 +66,10 @@ def check(cli, archive):
                 ("Backing & style", True), ("Dimensions & mounting", True),
                 ("Embedded magnets", True), ("Lettering", True), ("Colours", False)]
     assert keys[:5] == ["h_backing", "i_border", "h_outline_width", "h_join_backing", "h_bridge_width"]
+    quality = schema["properties"]["h_contour_quality"]
+    assert quality["enum"] == ["Automatic", "Standard", "Fine", "Smooth"]
+    assert quality["default"] == "Automatic"
+    assert quality["x-solidcraft-visible-when"] == {"field": "h_backing", "eq": "Contour"}
     options = border_options(declared)
     assert [option["const"] for option in options] == list(styles)
     with ZipFile(archive) as packaged:
@@ -169,6 +173,55 @@ def check(cli, archive):
             assert math.isclose(accent["bbox"]["min"][2], 0.8, abs_tol=1e-6), accent
             assert math.isclose(accent["bbox"]["max"][2], 1.8, abs_tol=1e-6), accent
             print(f"Passed contour {wording}: {pieces} backing pieces", flush=True)
+        # Inspect the extrusions themselves, including the cylindrical bores.
+        def contour_case(label, fields, count, expect_spline, preview=False):
+            positions = (["left", "right"] if count == 2 else
+                         ["top-left", "top-right", "bottom-left", "bottom-right"][:count])
+            params = dict(h_backing="Contour", b_plate_width=165, a_plate_height=68,
+                          c_plate_thickness=3, c_screw_hole_diameter=4,
+                          c_screw_hole_count=count, c_screw_hole_placement="outside",
+                          **{f"c_screw_hole_{i}": v for i, v in enumerate(positions, 1)}, **fields)
+            reply, model, drilling = cli_steps(cli, directory, [
+                step("plugin.run", path=str(PACKAGE), approval=inspected["approval"],
+                     entry="create-sign", params=params, preview=preview),
+                step("inspect.measure"), step("inspect.holes"),
+            ])
+            result = reply["result"]
+            assert result["contour_quality"] == fields.get("h_contour_quality", "Automatic")
+            assert (result["spline_count"] > 0) == expect_spline, result
+            assert all(b["closed"] for b in model["bodies"]), model
+            plates = [b for b in model["bodies"] if b["name"].startswith("Plate")]
+            assert len(plates) == result["backing_pieces"]
+            if fields.get("h_join_backing", True):
+                assert len(plates) == 1
+            else:
+                assert len(plates) > 1
+            holes = [h for h in drilling["holes"] if h["body"].startswith("Plate")]
+            assert len(holes) == count, holes
+            assert all(h["through"] and math.isclose(h["diameter"], 4, abs_tol=1e-5)
+                       and math.isclose(h["depth"], 3, abs_tol=1e-5) for h in holes), holes
+            print(f"Passed {label}, {result['spline_count']} splines, {count} through holes")
+            return result, sorted(h["center"] for h in holes)
+
+        variants = {}
+        for mode in quality["enum"]:
+            variants[mode] = contour_case(mode, dict(d_wording="Fáilte & Co.",
+                h_contour_quality=mode), 2, mode in ("Automatic", "Smooth"))
+        assert variants["Fine"][0]["outline_vertices"] > variants["Standard"][0]["outline_vertices"]
+        for mode in ("Automatic", "Smooth"):
+            assert all(math.dist(a, b) < 1e-4 for a, b in
+                       zip(variants["Fine"][1], variants[mode][1]))
+        complex_text = dict(d_wording="Makers & Co.", d_line_2="CRAFT", d_line_3="Est. 1987",
+                            d_spacing=4)
+        final = contour_case("three lines and four tabs", complex_text, 4, True)
+        preview = contour_case("three lines and four tabs preview", complex_text, 4, True, True)
+        assert final[1] == preview[1]
+        contour_case("detached dots", dict(d_wording="i j !", h_join_backing=False,
+                                          h_outline_width=0.8), 2, True)
+        contour_case("sharp turns", dict(d_wording="WAVY 8@#%", h_outline_width=1.2), 2, True)
+        contour_case("automatic fallback", dict(d_wording="WORKSHOP 0123456789",
+                     d_line_2="ABCDEFGHIJKLMNOPQRSTUVWXYZ", d_line_3="0123456789 Workshop",
+                     h_outline_width=1), 0, False)
         for colours in [
             dict(k_plate_preset="#192B4D", m_accent_preset="#25C9D0",
                  l_plate_hex="unused", n_accent_hex="unused"),

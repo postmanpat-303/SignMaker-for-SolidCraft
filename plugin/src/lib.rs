@@ -12,6 +12,7 @@ use exports::craft::plugin::dialog_provider;
 
 mod borders;
 mod contour;
+use contour::Quality;
 
 struct Plugin;
 
@@ -142,6 +143,7 @@ struct Sign {
     border: Border,
     #[serde(rename = "h_backing", alias = "backing")]
     backing: Backing,
+    h_contour_quality: Quality,
     #[serde(rename = "h_outline_width", alias = "outline_width")]
     outline_width: f64,
     #[serde(rename = "h_join_backing", alias = "join_backing")]
@@ -225,6 +227,7 @@ impl Default for Sign {
             accent_choice: "custom".into(),
             border: Border::None,
             backing: Backing::Rectangle,
+            h_contour_quality: Quality::Automatic,
             outline_width: 2.0,
             join_backing: true,
             bridge_width: 0.0,
@@ -461,7 +464,7 @@ impl Sign {
             let x = self.width / 2.0;
             let y = self.height / 2.0;
             let rectangle = vec![PointD::new(-x, -y), PointD::new(x, -y), PointD::new(x, y), PointD::new(-x, y)];
-            self.mounted_backing(vec![rectangle], &positions)?
+            self.mounted_backing(vec![rectangle], &positions, Quality::Standard)?.0
         } else {
             let plate = start_sketch(0.0)?;
             self.rectangle(0.0, 0.0)?;
@@ -703,24 +706,40 @@ impl Sign {
         &self,
         paths: clipper2_rust::PathsD,
         directions: &[[f64; 2]],
-    ) -> Result<Vec<String>, PluginError> {
+        quality: Quality,
+    ) -> Result<(Vec<String>, usize), PluginError> {
         let radius = self.screw_hole_diameter / 2.0;
-        let (paths, tabs) = contour::mounting_tabs(paths, directions, radius)
+        let (paths, tabs) = contour::mounting_tabs(paths, directions, radius, quality)
             .map_err(|error| invalid("screw holes", error))?;
-        self.extrude_backing(paths, &tabs)
+        self.extrude_backing(paths, &tabs, quality)
     }
 
     fn extrude_backing(
         &self,
         paths: clipper2_rust::PathsD,
         tabs: &[contour::MountingTab],
-    ) -> Result<Vec<String>, PluginError> {
+        quality: Quality,
+    ) -> Result<(Vec<String>, usize), PluginError> {
+        let mut splines = 0;
         let radius = self.screw_hole_diameter / 2.0;
         let mut bodies = Vec::new();
+        let limit: usize = if quality == Quality::Smooth { 192 } else { 128 };
+        let mut budget = limit.saturating_sub(paths.len() * 4);
         for path in paths {
+            let spans = contour::plan(&path, quality, budget);
+            budget = budget.saturating_sub(spans.len() - 1);
             let plate = start_sketch(0.0)?;
-            let points: Vec<_> = path.iter().map(|point| [point.x, point.y]).collect();
-            run("sketch.line", json!({"points":points,"closed":true,"infer":false,"connect":false}))?;
+            for span in spans {
+                if span.spline {
+                    run("sketch.spline.fit_tolerance", json!({
+                        "points":span.points, "periodic":span.closed, "tolerance":0.012
+                    }))?;
+                    splines += 1;
+                } else {
+                    run("sketch.line", json!({"points":span.points, "closed":span.closed,
+                        "infer":false,"connect":false}))?;
+                }
+            }
             let mut profile = None;
             for tab in tabs.iter().filter(|tab| contour::contains(&path, tab.center)) {
                 run("sketch.circle.center", json!({"center":[tab.center.x,tab.center.y],"radius":radius,"connect":false}))?;
@@ -728,7 +747,7 @@ impl Sign {
             }
             bodies.extend(extrude_profile(&plate, "Plate", self.thickness, profile)?);
         }
-        Ok(bodies)
+        Ok((bodies, splines))
     }
 
     fn fitted_text(
@@ -824,17 +843,25 @@ impl Sign {
         }
         let (sketch, links) = self.fitted_text(wording, font, available, [0.0; 2])?;
         let geometry = run("sketch.inspect", json!({"sketch": sketch}))?;
-        let paths = contour::backing(
+        let mut quality = self.h_contour_quality;
+        let outline = |quality| contour::backing(
             &geometry,
             &links,
             self.outline_width,
             self.join_backing,
             self.bridge_width,
-        )
-        .map_err(|e| invalid("h_backing", e))?;
+            quality,
+        );
+        let paths = outline(quality).or_else(|error| {
+            if quality != Quality::Automatic { return Err(error); }
+            // Dense offsets can exceed the sketch vertex limit or fail to
+            // join. Retry locally before issuing any sketch commands.
+            quality = Quality::Standard;
+            outline(quality)
+        }).map_err(|e| invalid("h_backing", e))?;
         let directions = self.hole_directions()?;
         let accent_bodies = finish_and_extrude(&sketch, "Text", self.relief)?;
-        let paths = if preview && directions.is_empty() {
+        let paths = if quality == Quality::Standard && preview && directions.is_empty() {
             // Simplify the viewport outline while keeping the linked text exact.
             let tolerance = (self.outline_width * 0.12).min(0.20);
             paths.into_iter().map(|path| {
@@ -849,16 +876,17 @@ impl Sign {
             paths
         };
         let vertex_count: usize = paths.iter().map(Vec::len).sum();
-        let plate_bodies = if directions.is_empty() {
-            self.extrude_backing(paths, &[])?
+        let (plate_bodies, splines) = if directions.is_empty() {
+            self.extrude_backing(paths, &[], quality)?
         } else {
-            self.mounted_backing(paths, &directions)?
+            self.mounted_backing(paths, &directions, quality)?
         };
         let backing_pieces = plate_bodies.len();
         if preview {
             return preview_result(wording, "Contour", &plate_bodies, &accent_bodies,
                 plate_color, accent_color, json!({
                     "backing_pieces": backing_pieces, "outline_vertices": vertex_count,
+                    "contour_quality":quality, "spline_count":splines,
                     "screw_holes": directions.len()
                 }));
         }
@@ -875,6 +903,7 @@ impl Sign {
         run("appearance.assign", json!({"bodies":[accent],"color":accent_color}))?;
         Ok(json!({
             "wording":wording, "backing":"Contour", "backing_pieces":backing_pieces,
+            "contour_quality":quality, "spline_count":splines, "outline_vertices":vertex_count,
             "outline_width":self.outline_width, "border_rings":0, "border_pieces":0,
             "screw_holes":directions.len()
         }))
