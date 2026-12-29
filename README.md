@@ -12,6 +12,14 @@ Choose **Backing & style → Follow Text → Contour quality** in Create Sign or
 
 The sign above uses Automatic with Georgia and Arial Black. SolidCraft measured four 4 mm through-holes in the 3 mm backing. The screw holes remain circular in every mode. See the [contour settings](plugin/README.md#follow-text-backing).
 
+### Contour quality comparison
+
+The same letter O, viewed at the same magnification in SolidCraft. Look at the dark teal side wall. The black lines mark CAD face boundaries. Automatic and Smooth both produced one continuous curved side face on this example.
+
+| Standard · 99 flat side faces | Fine · 208 flat side faces | Automatic and Smooth · one curved side face |
+| --- | --- | --- |
+| ![Standard contour](docs/contour-standard.png) | ![Fine contour](docs/contour-fine.png) | ![Automatic and Smooth contour](docs/contour-automatic.png) |
+
 ## Features added in v0.5.4
 
 - Fit up to three lines on Rectangle and Follow Text signs. Pick a different font for each line, choose left, centre or right alignment and set the gap in millimetres.

@@ -36,6 +36,18 @@
       "role": "image"
     },
     {
+      "path": "docs/contour-standard.png",
+      "role": "image"
+    },
+    {
+      "path": "docs/contour-fine.png",
+      "role": "image"
+    },
+    {
+      "path": "docs/contour-automatic.png",
+      "role": "image"
+    },
+    {
       "path": "docs/sign-maker-v0.5.4-studio.png",
       "role": "image"
     },
@@ -53,10 +65,6 @@
     },
     {
       "path": "docs/follow-text-gaming-room.jpg",
-      "role": "image"
-    },
-    {
-      "path": "docs/follow-text-workshop.jpg",
       "role": "image"
     },
     {
