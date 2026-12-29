@@ -34,3 +34,6 @@ Thumbs.db
 Desktop.ini
 .idea/
 .vscode/
+
+/plugin/target/
+/plugin/sign-maker/sign-maker.wasm

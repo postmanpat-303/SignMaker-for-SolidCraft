@@ -50,6 +50,39 @@ priv fn clear_of_holes(p: Point, holes: Vec<Point>, distance: f64) -> bool {
     return true
 }
 
+// Build opposite outer rows first in equal-sized pairs. A remaining
+// single pocket goes on the middle row or at the origin.
+priv fn balanced(r: Request, along: f64, across: f64, vertical: bool,
+                 pitch: f64, distance: f64) -> Vec<Point> {
+    let limit = std.num.min(capacity(across, pitch), r.count / 2)
+    if limit < 2 { return [] }
+    for rows in 2..=limit {
+        let pairs = (r.count % rows) / 2
+        let single = r.count % rows % 2 == 1
+        let points: Vec<Point> = []
+        for i in 0..rows {
+            let outer = i < pairs || i >= rows - pairs
+            let middle = rows % 2 == 1 && i == rows / 2
+            let count = r.count / rows + (if outer || (middle && single) { 1 } else { 0 })
+            if count > capacity(along, pitch) { break }
+            let y = coordinate(i, rows, across)
+            for j in 0..count {
+                let x = coordinate(j, count, along)
+                let p = if vertical { Point { x: y, y: x } } else { Point { x, y } }
+                if clear_of_holes(p, r.holes, distance) { points.push(p) }
+            }
+        }
+        if single && rows % 2 == 0 {
+            let origin = Point { x: 0.0, y: 0.0 }
+            if clear_of_holes(origin, points, pitch - EPS) && clear_of_holes(origin, r.holes, distance) {
+                points.push(origin)
+            }
+        }
+        if points.len() == r.count { return points }
+    }
+    return []
+}
+
 priv fn layout(r: Request, diameter: f64) -> Vec<Point> fails { Invalid } {
     let w = r.width - diameter - 2.0 * WALL
     let h = r.height - diameter - 2.0 * WALL
@@ -57,6 +90,13 @@ priv fn layout(r: Request, diameter: f64) -> Vec<Point> fails { Invalid } {
     if w < -EPS || h < -EPS { fail Invalid { field: "magnet_count" } }
     let pitch = diameter + WALL
     let distance = diameter / 2.0 + r.screw_radius + WALL
+    for pass in 0..2 {
+        let vertical = (h > w) == (pass == 0)
+        let along = if vertical { h } else { w }
+        let across = if vertical { w } else { h }
+        let mirrored = balanced(r, along.max(0.0), across.max(0.0), vertical, pitch, distance)
+        if !mirrored.is_empty() { return mirrored }
+    }
     for rows in 1..=capacity(h.max(0.0), pitch) {
         for cols in 1..=capacity(w.max(0.0), pitch) {
             if rows * cols < r.count { continue }

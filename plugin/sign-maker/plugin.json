@@ -1,8 +1,8 @@
 {
   "id": "sign-maker",
   "name": "Sign Maker",
-  "version": "0.5.3",
-  "description": "Make two-colour signs with fitted text, decorative borders, rounded mounting tabs and embedded magnet pockets. Edit your latest sign in place. By Del (postmanpat).",
+  "version": "0.5.4",
+  "description": "Make two-colour signs with up to three fitted lines, individual fonts, borders, mounting tabs and balanced magnet pockets. Edit your latest sign in place. By Del (postmanpat).",
   "capabilities": [
     "commands@0.2",
     "forms@0.1",
@@ -474,7 +474,7 @@
                 "field": "h_backing",
                 "eq": "Rectangle"
               },
-              "description": "Pockets are spaced to fit the plate and avoid screw holes. The backing thickens automatically if needed."
+              "description": "Pockets use mirrored rows when space allows and avoid screw holes. The backing thickens automatically if needed."
             },
             "magnet_size": {
               "type": "string",
@@ -714,17 +714,59 @@
             },
             "d_wording": {
               "type": "string",
-              "title": "Text",
+              "title": "Line 1",
               "default": "Welcome",
               "x-solidcraft-section": "Lettering",
               "x-solidcraft-section-open": true
             },
             "e_font_family": {
               "type": "string",
-              "title": "Font",
+              "title": "Line 1 font",
               "description": "Type part of an installed font name, then select a match.",
               "x-solidcraft-font": true,
               "default": "Liberation Sans"
+            },
+            "d_line_2": {
+              "type": "string",
+              "title": "Line 2 (optional)",
+              "default": ""
+            },
+            "e_font_2": {
+              "type": "string",
+              "title": "Line 2 font",
+              "description": "Leave blank to use the first font.",
+              "x-solidcraft-font": true,
+              "default": ""
+            },
+            "d_line_3": {
+              "type": "string",
+              "title": "Line 3 (optional)",
+              "default": ""
+            },
+            "e_font_3": {
+              "type": "string",
+              "title": "Line 3 font",
+              "description": "Leave blank to use the first font.",
+              "x-solidcraft-font": true,
+              "default": ""
+            },
+            "d_alignment": {
+              "type": "string",
+              "title": "Alignment",
+              "enum": [
+                "Left",
+                "Centre",
+                "Right"
+              ],
+              "default": "Centre"
+            },
+            "d_spacing": {
+              "type": "number",
+              "title": "Gap between lines",
+              "default": 1.5,
+              "minimum": 0.1,
+              "maximum": 100,
+              "unit": "mm"
             },
             "f_bold": {
               "type": "boolean",
@@ -1419,7 +1461,7 @@
                 "field": "h_backing",
                 "eq": "Rectangle"
               },
-              "description": "Pockets are spaced to fit the plate and avoid screw holes. The backing thickens automatically if needed."
+              "description": "Pockets use mirrored rows when space allows and avoid screw holes. The backing thickens automatically if needed."
             },
             "magnet_size": {
               "type": "string",
@@ -1659,17 +1701,59 @@
             },
             "d_wording": {
               "type": "string",
-              "title": "Text",
+              "title": "Line 1",
               "default": "Welcome",
               "x-solidcraft-section": "Lettering",
               "x-solidcraft-section-open": true
             },
             "e_font_family": {
               "type": "string",
-              "title": "Font",
+              "title": "Line 1 font",
               "description": "Type part of an installed font name, then select a match.",
               "x-solidcraft-font": true,
               "default": "Liberation Sans"
+            },
+            "d_line_2": {
+              "type": "string",
+              "title": "Line 2 (optional)",
+              "default": ""
+            },
+            "e_font_2": {
+              "type": "string",
+              "title": "Line 2 font",
+              "description": "Leave blank to use the first font.",
+              "x-solidcraft-font": true,
+              "default": ""
+            },
+            "d_line_3": {
+              "type": "string",
+              "title": "Line 3 (optional)",
+              "default": ""
+            },
+            "e_font_3": {
+              "type": "string",
+              "title": "Line 3 font",
+              "description": "Leave blank to use the first font.",
+              "x-solidcraft-font": true,
+              "default": ""
+            },
+            "d_alignment": {
+              "type": "string",
+              "title": "Alignment",
+              "enum": [
+                "Left",
+                "Centre",
+                "Right"
+              ],
+              "default": "Centre"
+            },
+            "d_spacing": {
+              "type": "number",
+              "title": "Gap between lines",
+              "default": 1.5,
+              "minimum": 0.1,
+              "maximum": 100,
+              "unit": "mm"
             },
             "f_bold": {
               "type": "boolean",

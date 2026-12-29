@@ -46,3 +46,14 @@ test "custom size and malformed rows" {
     assert report("63,24") == "error,input"
     assert report("63,24,2,1,custom,7,2,0,1,6") == "error,input"
 }
+
+test "four corners and centre" {
+    let r = example()
+    r.count = 5
+    let .Some(p) = plan(r)? else { fail Invalid { field: "missing" } }
+    assert p.centers.len() == 5
+    assert p.centers[0].x == -8.5
+    assert p.centers[0].y == -8.0
+    assert p.centers[4].x == 0.0
+    assert p.centers[4].y == 0.0
+}

@@ -6,7 +6,15 @@ Design editable two-colour signs in the SolidCraft desktop app. Add raised lette
 
 [![Sign Maker v0.5.3 cover showing curved screw tabs and embedded disc magnets](docs/sign-maker-v0.5.3-cover.png)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
 
-## New in v0.5.3
+## Testing v0.5.4
+
+- Fit up to three lines on Rectangle and Follow Text signs. Pick a different font for each line, choose left, centre or right alignment and set the gap in millimetres.
+- Arrange magnets in mirrored rows when space allows. Five pockets typically give four corners and a centre.
+- Fit a 10 mm magnet on a 12 mm wide plate without a false clearance warning.
+
+See the [lettering controls](plugin/README.md#fit-up-to-three-lines) and [Blood verification results](core/README.md). The download above remains the stable v0.5.3 build.
+
+## Features added in v0.5.3
 
 - **Embedded disc magnets.** Choose preset or custom sizes and up to 32 pockets on rectangular signs. Sign Maker checks the available space and screw-hole clearance, thickens the backing as needed, and shows the pocket ceiling height for your slicer.
 - **Rounded screw tabs.** External tabs flow into the sign through wider, curved shoulders on Rectangle and Follow Text signs where the outline has room. You can still add up to four screw holes with individual positions.

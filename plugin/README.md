@@ -4,7 +4,7 @@ A native desktop plugin based on [SignMaker for SolidCraft](https://github.com/p
 
 ## Install and use
 
-1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.3.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
+1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.4.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
 2. Click **Create Sign** on the Model ribbon. **Backing & style** opens at the top. Choose **Rectangle** and pick a **Border style**, or choose **Follow text** to fit the backing around the letters.
 3. Set the plate size under **Dimensions & mounting**. Set **Screw holes** to 1–4, enter the finished hole diameter, and choose a position for each hole. For **Rectangle**, choose **Inside plate** or **Outside on mounting tabs**. **Follow text** puts holes on tabs attached to the outline. Inside holes reserve space for the lettering. External tabs extend the finished dimensions beyond the backing and join it through rounded shoulders.
 4. Enter your wording under **Lettering** and pick a font. Open **Colours** to set the backing and text colours. Check the preview and click **Create Sign**.
@@ -12,6 +12,12 @@ A native desktop plugin based on [SignMaker for SolidCraft](https://github.com/p
 **Live 3D preview:** Preview creates separate temporary solids for text, backing and border, simplifies the Follow text backing outline, and skips Boolean joins. Colours are assigned; SolidCraft may tint new preview material according to its graphics preferences. The first successful preview fits the view. Create Sign still creates the full-quality grouped model. Untick Preview if editing complex signs feels slow.
 
 Installation requires no folder path or file access.
+
+## Fit up to three lines
+
+Under **Lettering**, enter Line 1 and optionally Lines 2 and 3. Empty lines are skipped. Each accepts up to 80 printable characters. Pick a font for each line or leave either optional font blank to use the first font. Bold applies to every line.
+
+Choose **Left**, **Centre** or **Right** alignment and set the gap between outlines in millimetres. Sign Maker measures each line in its own font and scales the whole block together to fit the available area. Font height is a shared upper limit. Use 0 for automatic sizing. If the gaps alone take up the available height, reduce the gap or increase the sign height.
 
 ## Edit the latest sign
 
@@ -59,7 +65,7 @@ v0.5.0 was built and checked with SolidCraft CLI 0.66.0. All 19 rectangular case
 
 ## Embedded disc magnets
 
-Under **Embedded magnets** on a rectangular sign, choose how many pockets you want. Sign Maker tries up to 32 pockets in rows, checks the sign dimensions and screw-hole clearance, and asks for a smaller count or diameter if it cannot fit them. Enter a custom diameter and thickness if your magnets differ from the presets. Pockets add 0.4 mm to the diameter and 0.2 mm to the depth for clearance.
+Under **Embedded magnets** on a rectangular sign, choose how many pockets you want. Sign Maker supports up to 32 pockets. It tries mirrored rows along the longer axis first. Five pockets typically give four corners and a centre. Tight spaces and screw holes can require a different grid, so inspect the preview when changing a previous design. The plugin checks the sign dimensions and screw-hole clearance, and asks for a smaller count or diameter if it cannot fit them. Enter a custom diameter and thickness if your magnets differ from the presets. Pockets add 0.4 mm to the diameter and 0.2 mm to the depth for clearance.
 
 | Disc diameter × thickness | Slicer pause height from base | Minimum plate thickness at that height |
 | --- | --- | --- |

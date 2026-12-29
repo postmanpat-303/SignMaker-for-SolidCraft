@@ -108,6 +108,12 @@ enum Backing {
 struct Sign {
     #[serde(rename = "d_wording", alias = "wording")]
     wording: String,
+    d_line_2: String,
+    d_line_3: String,
+    e_font_2: String,
+    e_font_3: String,
+    d_alignment: String,
+    d_spacing: f64,
     #[serde(rename = "b_plate_width", alias = "width")]
     width: f64,
     #[serde(rename = "a_plate_height", alias = "height")]
@@ -199,6 +205,12 @@ impl Default for Sign {
     fn default() -> Self {
         Self {
             wording: "Welcome".into(),
+            d_line_2: String::new(),
+            d_line_3: String::new(),
+            e_font_2: String::new(),
+            e_font_3: String::new(),
+            d_alignment: "Centre".into(),
+            d_spacing: 1.5,
             width: 63.0,
             height: 15.0,
             thickness: 0.8,
@@ -380,11 +392,15 @@ impl Sign {
             }
         }
         let wording = self.wording.trim();
-        if wording.is_empty()
-            || wording.chars().count() > 80
-            || wording.chars().any(char::is_control)
-        {
-            return Err(invalid("wording", "Enter one line of 1 to 80 characters"));
+        for (field, line) in [("d_wording", wording), ("d_line_2", self.d_line_2.trim()),
+                              ("d_line_3", self.d_line_3.trim())] {
+            if (field == "d_wording" && line.is_empty()) || line.chars().count() > 80
+                || line.chars().any(char::is_control) {
+                return Err(invalid(field, "Enter up to 80 printable characters per line. Line 1 is required."));
+            }
+        }
+        if !(0.1..=100.0).contains(&self.d_spacing) {
+            return Err(invalid("d_spacing", "Choose a gap from 0.1 to 100 mm."));
         }
         let font = if self.font.trim().eq_ignore_ascii_case("Liberation Sans") {
             ""
@@ -410,8 +426,13 @@ impl Sign {
         let preview = run("plugin.preview", json!({}))?["preview"]
             .as_bool()
             .ok_or_else(|| invalid("preview", "SolidCraft did not return preview state"))?;
+        let full_text = [wording, self.d_line_2.trim(), self.d_line_3.trim()]
+            .into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n");
         if self.backing == Backing::Contour {
-            return self.create_contour(wording, font, plate_color, accent_color, preview);
+            return self.create_contour(wording, font, plate_color, accent_color, preview).map(|mut result| {
+                result["wording"] = json!(full_text);
+                result
+            });
         }
 
         let shorter = self.width.min(self.height);
@@ -490,16 +511,17 @@ impl Sign {
         let mut accent_bodies = finish_and_extrude(&sketch, "Text", self.relief)?;
         accent_bodies.extend(border_bodies);
         let mut result = json!({
-            "wording": wording, "border_rings": rings.len() + modern_rings,
+            "wording": full_text, "border_rings": rings.len() + modern_rings,
             "border_pieces": border_pieces, "screw_holes": self.screw_hole_count
         });
         if let Some(pockets) = magnets {
             result["magnet_pockets"] = json!(pockets.centers.len());
+            result["magnet_centers_mm"] = json!(pockets.centers);
             result["slicer_pause_height_mm"] = json!(pockets.pause_height);
             result["plate_thickness_mm"] = json!(self.thickness);
         }
         if preview {
-            return preview_result(wording, "Rectangle", &plate_bodies, &accent_bodies,
+            return preview_result(&full_text, "Rectangle", &plate_bodies, &accent_bodies,
                 plate_color, accent_color, result);
         }
         let (accent, other_bodies) = accent_bodies
@@ -562,25 +584,61 @@ impl Sign {
         let radius = diameter / 2.0;
         let pitch = diameter + MAGNET_WALL;
         let usable = [self.width - diameter - 2.0 * MAGNET_WALL, self.height - diameter - 2.0 * MAGNET_WALL];
-        if usable.iter().any(|&span| span < 0.0) {
+        if usable.iter().any(|&span| span < -1e-8) {
             return Err(invalid("magnet_count", "This magnet is too large for the plate dimensions."));
         }
+        let usable = usable.map(|span| span.max(0.0));
         let capacity = usable.map(|span| ((span / pitch + 1e-8).floor() as usize + 1).min(MAX_MAGNET_POCKETS));
+        let clear = |[x, y]: [f64; 2]| screw_holes.iter().all(|hole|
+            (x - hole[0]).hypot(y - hole[1]) >= radius + screw_radius + MAGNET_WALL);
+        let center = |index: usize, count: usize, span: f64| {
+            if count == 1 { 0.0 } else { (index as f64 / (count - 1) as f64 - 0.5) * span }
+        };
+        // Full mirrored rows with an optional centre. Try the long axis first.
+        let n = self.magnet_count;
+        let long = usize::from(usable[1] > usable[0]);
+        for axis in [long, 1 - long] {
+            for rows in 2..=capacity[1 - axis].min(n / 2) {
+                let cols = n / rows;
+                let remainder = n % rows;
+                let separate_center = rows % 2 == 0 && remainder % 2 == 1;
+                if cols + usize::from(remainder >= 2 || (remainder == 1 && !separate_center)) > capacity[axis] {
+                    continue;
+                }
+                let mut centers = Vec::with_capacity(n);
+                for i in 0..rows {
+                    // Allocate extra pairs to opposite outer rows, then the middle.
+                    let extra = i.min(rows - 1 - i) < remainder / 2
+                        || (2 * i + 1 == rows && remainder % 2 == 1);
+                    let count = cols + usize::from(extra);
+                    for j in 0..count {
+                        let mut p = [0.0; 2];
+                        p[axis] = center(j, count, usable[axis]);
+                        p[1 - axis] = center(i, rows, usable[1 - axis]);
+                        centers.push(p);
+                    }
+                }
+                if separate_center {
+                    if centers.iter().any(|p| p[0].hypot(p[1]) < pitch - 1e-8) { continue; }
+                    centers.push([0.0, 0.0]);
+                }
+                if centers.iter().copied().all(clear) {
+                    return Ok(Some(MagnetPockets { centers, diameter, depth, floor, pause_height }));
+                }
+            }
+        }
         let mut max_fit = 0;
         // Prefer a single row, then try taller layouts and avoid existing screw holes.
         for rows in 1..=capacity[1] {
             for columns in 1..=capacity[0] {
                 let compact = [pitch * (columns - 1) as f64, pitch * (rows - 1) as f64];
                 for [span_x, span_y] in [usable, compact, [compact[0], usable[1]], [usable[0], compact[1]]] {
-                    let center = |index: usize, count: usize, span: f64| {
-                        if count == 1 { 0.0 } else { (index as f64 / (count - 1) as f64 - 0.5) * span }
-                    };
                     let mut centers = Vec::new();
                     for row in 0..rows {
                         for column in 0..columns {
                             let x = center(column, columns, span_x);
                             let y = center(row, rows, span_y);
-                            if screw_holes.iter().all(|hole| (x - hole[0]).hypot(y - hole[1]) >= radius + screw_radius + MAGNET_WALL) {
+                            if clear([x, y]) {
                                 centers.push([x, y]);
                             }
                         }
@@ -679,36 +737,53 @@ impl Sign {
         font: &str,
         available: [f64; 2],
         text_center: [f64; 2],
-    ) -> Result<(Value, String), PluginError> {
+    ) -> Result<(Value, Vec<String>), PluginError> {
+        let align = match self.d_alignment.as_str() {
+            "Left" => 0.0, "Centre" => 0.5, "Right" => 1.0,
+            _ => return Err(invalid("d_alignment", "Choose Left, Centre or Right.")),
+        };
         let sketch = start_sketch(self.thickness)?;
-        let initial_height = available[1];
-        let mut params = json!({
-            "text": wording, "at": [0, 0], "height": initial_height, "bold": self.bold
-        });
-        if !font.is_empty() {
-            params["font"] = json!(font);
+        let initial = available[1];
+        let mut lines = Vec::new();
+        let mut width: f64 = 0.0;
+        let mut height = 0.0;
+        for (line, family) in [(wording, font), (self.d_line_2.trim(), self.e_font_2.trim()),
+                               (self.d_line_3.trim(), self.e_font_3.trim())] {
+            if line.is_empty() { continue; }
+            let family = if family.is_empty() { font } else { family };
+            if family.contains(['/', '\\', ':']) {
+                return Err(invalid("wording", "Choose an installed font family."));
+            }
+            let mut params = json!({"text":line, "at":[0,0], "height":initial, "bold":self.bold});
+            if !family.is_empty() && !family.eq_ignore_ascii_case("Liberation Sans") {
+                params["font"] = json!(family);
+            }
+            let text = run("sketch.text", params)?;
+            let link = text["link"].as_str().ok_or_else(|| invalid("wording", "Missing text link"))?;
+            let (lo, hi) = text_bounds(&sketch, link)?;
+            width = width.max(hi[0] - lo[0]);
+            height += hi[1] - lo[1];
+            lines.push((link.to_owned(), lo, hi));
         }
-        let text = run("sketch.text", params)?;
-        let link = text["link"]
-            .as_str()
-            .ok_or_else(|| invalid("wording", "The text has no sketch link"))?;
-        let (low, high) = text_bounds(&sketch, link)?;
-        let mut scale = (available[0] / (high[0] - low[0])).min(available[1] / (high[1] - low[1]));
-        if self.font_height > 0.0 {
-            scale = scale.min(self.font_height / initial_height);
+        let gaps = self.d_spacing * (lines.len() - 1) as f64;
+        if gaps >= available[1] {
+            return Err(invalid("d_spacing", "Reduce the line gap or increase the sign height."));
         }
-        run(
-            "sketch.edit_text",
-            json!({
-                "link": link,
-                "height": initial_height * scale,
-                "at": [
-                    text_center[0] - (low[0] + high[0]) * scale / 2.0,
-                    text_center[1] - (low[1] + high[1]) * scale / 2.0
-                ]
-            }),
-        )?;
-        Ok((sketch, link.to_string()))
+        let mut scale = (available[0] / width).min((available[1] - gaps) / height);
+        if self.font_height > 0.0 { scale = scale.min(self.font_height / initial); }
+        let mut top = text_center[1] + (height * scale + gaps) / 2.0;
+        let mut links = Vec::new();
+        for (link, lo, hi) in lines {
+            let slack = available[0] - (hi[0] - lo[0]) * scale;
+            let left = text_center[0] - available[0] / 2.0 + align * slack;
+            run("sketch.edit_text", json!({
+                "link":link, "height":initial * scale,
+                "at":[left - lo[0] * scale, top - hi[1] * scale]
+            }))?;
+            top -= (hi[1] - lo[1]) * scale + self.d_spacing;
+            links.push(link);
+        }
+        Ok((sketch, links))
     }
 
     fn create_contour(
@@ -747,11 +822,11 @@ impl Sign {
                 "Increase plate dimensions or reduce outline/bridge width",
             ));
         }
-        let (sketch, link) = self.fitted_text(wording, font, available, [0.0; 2])?;
+        let (sketch, links) = self.fitted_text(wording, font, available, [0.0; 2])?;
         let geometry = run("sketch.inspect", json!({"sketch": sketch}))?;
         let paths = contour::backing(
             &geometry,
-            &link,
+            &links,
             self.outline_width,
             self.join_backing,
             self.bridge_width,

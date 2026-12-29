@@ -245,7 +245,30 @@ def check(cli, archive):
             # The prior capsule had the same hole and bounds, with less material at the root.
             assert plate["closed"] and plate["volume_mm3"] > baseline_volume + 5, plate
             print(f"Passed rounded shoulders at the {position} tab")
+        for shape, alignment, preview in [
+            ("Rectangle", "Left", True), ("Rectangle", "Right", False),
+            ("Contour", "Centre", False), ("Contour", "Centre", True),
+        ]:
+            params = dict(h_backing=shape, d_wording="TOP", d_line_2="Middle",
+                          d_line_3="End", d_alignment=alignment, d_spacing=2,
+                          b_plate_width=120, a_plate_height=55)
+            reply, model = cli_steps(cli, directory, [
+                step("plugin.run", **invocation, preview=preview, params=params),
+                step("inspect.measure"),
+            ])
+            assert reply["result"]["wording"] == "TOP\nMiddle\nEnd"
+            assert all(body["closed"] for body in model["bodies"])
+            boxes = [body["bbox"] for body in model["bodies"]]
+            assert all(max(abs(b[k][0]) for k in ("min","max")) <= 60.01 and
+                       max(abs(b[k][1]) for k in ("min","max")) <= 27.51 for b in boxes)
+            if shape == "Rectangle":
+                text = [b for b in boxes if b["min"][2] > 0.1]
+                left, right = min(b["min"][0] for b in text), max(b["max"][0] for b in text)
+                assert (left + right < -1 if alignment == "Left" else left + right > 1)
+            print(f"Passed multiline {shape} {alignment}, preview={preview}")
         for count, size, diameter, magnet_depth, pause_setting, width, thickness, preview in [
+            (1, "10x3", 10.4, 3, 0, 12, 0.8, False),
+            (5, "6x2", 6.4, 2, 0, 25, 0.8, False),
             (1, "6x2", 6.4, 2, 3.2, 63, 5, False),
             (2, "10x3", 10.4, 3, 0, 63, 0.8, False),
             (2, "custom", 7.4, 2.5, 4.0, 63, 5, True),
@@ -264,6 +287,12 @@ def check(cli, archive):
                 step("inspect.measure"),
             ])
             assert reply["result"]["magnet_pockets"] == count, reply
+            centers = reply["result"]["magnet_centers_mm"]
+            assert len(centers) == count
+            for x, y in centers:
+                assert any(math.hypot(x + u, y + v) < 1e-7 for u, v in centers)
+            if count == 5:
+                assert [0, 0] in centers and len({x for x,y in centers}) == 3
             assert math.isclose(reply["result"]["slicer_pause_height_mm"], pause), reply
             plate = max(model["bodies"], key=lambda body: body["volume_mm3"])
             actual_thickness = max(thickness, pause + 0.8)

@@ -13,15 +13,15 @@ blood lint
 python compare.py
 ```
 
-The Python driver builds the CLI and two temporary Rust programs under ignored `build/`. It extracts the dimension checks, pocket functions, constants and backing adjustment from [the plugin](../plugin/src/lib.rs) into a minimal harness. If function boundaries change, review the extraction markers. No plugin files are modified.
+The Python driver builds the CLI and a temporary Rust program under ignored `build/`. It extracts the dimension checks, pocket functions, constants and backing adjustment from [the plugin](../plugin/src/lib.rs) into a minimal harness. If function boundaries change, review the extraction markers. No plugin files are modified.
 
 The driver compares rejection fields, disabled state, pocket diameter, depth, floor, ceiling, backing thickness and every ordered centre coordinate within 0.00000001 mm. It feeds both programs the same precomputed screw centres. It does not evaluate screw placement, text, borders, CAD solids, the dialog or printing.
 
-### Results for plugin 0.5.3 at cdd093d
+### Results for plugin 0.5.4
 
-On Windows, 1,068 of 1,073 cases matched directly. The suite includes six distinct configurations from the plugin build tests, boundary cases and 1,000 seeded layouts. Five cases were exact fits. All 1,073 matched a second Rust build with only the negative-span rejection threshold changed from zero to −0.00000001 mm.
+All 1,073 cases matched on Windows. The suite includes six distinct configurations from the plugin build tests, boundary cases and 1,000 seeded layouts. The comparison also checks plate walls, pocket separation, screw clearance and cover thickness independently of coordinate agreement.
 
-For example, a 10 mm magnet needs a 10.4 mm pocket and two 0.8 mm walls. In binary floating point, subtracting those from 12 mm leaves about −4.44 × 10⁻¹⁶ mm. Rust rejects that span. Blood tolerates roundoff and clamps the span to zero. A width of 11.999 mm still fails. The driver reports unexpected differences with a nonzero exit code.
+The five exact fits rejected by 0.5.3 now pass. For example, a 10 mm magnet needs a 10.4 mm pocket and two 0.8 mm walls. Floating-point subtraction can leave a tiny negative span. Both implementations now tolerate roundoff and clamp the span to zero. A width of 11.999 mm still fails.
 
 ## Calculate a layout
 

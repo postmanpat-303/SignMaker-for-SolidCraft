@@ -76,15 +76,6 @@ def main():
     rust, blood = (BUILD / (name + EXT) for name in ("reference", "core"))
     original = reference()
     subprocess.run(["rustc", "--edition=2021", original, "-o", rust], check=True)
-    # Isolate roundoff in a second build without touching the actual plugin.
-    patched = BUILD / "tolerant.rs"
-    tolerant = BUILD / ("tolerant" + EXT)
-    code = original.read_text(encoding="utf-8")
-    check = "if usable.iter().any(|&span| span < 0.0)"
-    if code.count(check) != 1:
-        raise RuntimeError("Review the Rust clearance check before comparing")
-    patched.write_text(code.replace(check, check.replace("< 0.0", "< -1e-8")), encoding="utf-8")
-    subprocess.run(["rustc", "--edition=2021", patched, "-o", tolerant], check=True)
     subprocess.run(["blood", "build", "-o", blood], cwd=ROOT, check=True)
     rows = list(cases())
     data = "".join(",".join(map(str, row)) + "\n" for row in rows)
@@ -93,21 +84,27 @@ def main():
         result = subprocess.run([program], input=data, text=True, stdout=subprocess.PIPE, check=True)
         return result.stdout.splitlines()
 
-    matches = known = errors = 0
-    for row, a, b, control in zip(rows, run(rust), run(blood), run(tolerant), strict=True):
-        if equal(a, b) and equal(b, control):
-            matches += 1
-            continue
-        diameter = {"6x2": 6, "8x3": 8, "10x3": 10}.get(row[4], row[5])
-        if (min(row[:2]) == diameter + 2 and a == "error,magnet_count"
-                and b.startswith("ok,") and equal(b, control)):
-            known += 1
-            print(f"Exact fit: {row[0]} x {row[1]} mm, {row[3]} x {row[4]}")
-        else:
+    errors = 0
+    for row, a, b in zip(rows, run(rust), run(blood), strict=True):
+        if not equal(a, b):
             errors += 1
             if errors <= 5:
                 print("Unexpected:", row, a, b)
-    print(f"{len(rows)} cases: {matches} matches, {known} exact-fit differences, {errors} unexpected")
+        if b.startswith("ok,"):
+            diameter, depth, floor, pause, backing, *coords = map(float, b.split(",")[1:])
+            radius = diameter / 2
+            assert len(coords) == 2 * row[3]
+            assert min(floor, backing - pause) >= 0.8 - 1e-8
+            points = list(zip(coords[::2], coords[1::2]))
+            for i, (x, y) in enumerate(points):
+                assert abs(x) + radius + 0.8 <= row[0]/2 + 1e-8
+                assert abs(y) + radius + 0.8 <= row[1]/2 + 1e-8
+                assert all(math.hypot(x-u,y-v) >= diameter + 0.8 - 1e-8 for u,v in points[:i])
+                assert all(math.hypot(x-u,y-v) >= radius + row[8] + 0.8 - 1e-8
+                           for u,v in zip(row[9::2],row[10::2]))
+            if row[:4] == (12, 24, 2, 1):
+                assert points == [(0, 0)]
+    print(f"{len(rows)} cases: {len(rows)-errors} matches, {errors} unexpected")
     return int(errors != 0)
 
 

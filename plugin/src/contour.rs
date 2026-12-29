@@ -234,12 +234,15 @@ fn root(parent: &mut [usize], mut i: usize) -> usize {
 
 pub fn backing(
     sketch: &Value,
-    link: &str,
+    links: &[String],
     margin: f64,
     connect: bool,
     bridge: f64,
 ) -> Result<PathsD, String> {
-    let raw = outlines(sketch, link)?;
+    let mut raw = PathsD::new();
+    for link in links {
+        raw.extend(outlines(sketch, link)?);
+    }
     let filled = outside(union_subjects_d(&raw, FillRule::NonZero, PRECISION));
     let mut paths = outside(inflate_paths_d(
         &filled,
