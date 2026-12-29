@@ -2,17 +2,17 @@
 
 Design editable two-colour signs in the SolidCraft desktop app. Add raised lettering, a rectangular or text-shaped backing, screw tabs and embedded magnet pockets.
 
-**[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.3](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.3/sign-maker-0.5.3.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
+**[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.4](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.4/sign-maker-0.5.4.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
 
 [![Sign Maker v0.5.3 cover showing curved screw tabs and embedded disc magnets](docs/sign-maker-v0.5.3-cover.png)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
 
-## Testing v0.5.4
+## New in v0.5.4
 
 - Fit up to three lines on Rectangle and Follow Text signs. Pick a different font for each line, choose left, centre or right alignment and set the gap in millimetres.
 - Arrange magnets in mirrored rows when space allows. Five pockets typically give four corners and a centre.
 - Fit a 10 mm magnet on a 12 mm wide plate without a false clearance warning.
 
-See the [lettering controls](plugin/README.md#fit-up-to-three-lines) and [Blood verification results](core/README.md). The download above remains the stable v0.5.3 build.
+See the [lettering controls](plugin/README.md#fit-up-to-three-lines) and [Blood verification results](core/README.md).
 
 ## Features added in v0.5.3
 
