@@ -1,7 +1,7 @@
 {
   "id": "sign-maker",
   "name": "Sign Maker",
-  "version": "0.5.12",
+  "version": "0.5.14",
   "updates": {
     "github": "postmanpat-303/SignMaker-for-SolidCraft"
   },
@@ -10,7 +10,8 @@
     "commands@0.2",
     "forms@0.1",
     "storage@0.1",
-    "dialog@0.1"
+    "dialog@0.1",
+    "user-storage@0.1"
   ],
   "runtime": {
     "module": "sign-maker.wasm",
@@ -43,10 +44,64 @@
         "effect": "edit",
         "input_schema": {
           "type": "object",
-          "title": "Create Sign · v0.5.12",
+          "title": "Create Sign · v0.5.14",
           "x-solidcraft-icon": "icons/sign_maker.svg",
           "x-solidcraft-submit-label": "Create Sign",
           "properties": {
+            "favourite": {
+              "type": "string",
+              "title": "Use preset",
+              "default": "",
+              "x-solidcraft-choices": "hook",
+              "description": "Choose first, then customise. Reopen Create Sign to choose another.",
+              "x-solidcraft-section": "Favourites",
+              "x-solidcraft-section-open": false
+            },
+            "loaded_favourite": {
+              "type": "string",
+              "title": "Loaded preset",
+              "default": ""
+            },
+            "favourite_action": {
+              "type": "string",
+              "title": "On create",
+              "enum": [
+                "No change",
+                "Save new",
+                "Replace",
+                "Delete"
+              ],
+              "default": "No change",
+              "description": "Save all settings including the wording. Changes to favourites are separate from design undo."
+            },
+            "favourite_name": {
+              "type": "string",
+              "title": "New name",
+              "default": "",
+              "maxLength": 48,
+              "x-solidcraft-visible-when": {
+                "field": "favourite_action",
+                "eq": "Save new"
+              }
+            },
+            "favourite_target": {
+              "type": "string",
+              "title": "Which favourite",
+              "default": "",
+              "x-solidcraft-choices": "hook",
+              "x-solidcraft-visible-when": {
+                "any": [
+                  {
+                    "field": "favourite_action",
+                    "eq": "Replace"
+                  },
+                  {
+                    "field": "favourite_action",
+                    "eq": "Delete"
+                  }
+                ]
+              }
+            },
             "sign_type": {
               "$ref": "#/$defs/sign_type"
             },
@@ -225,7 +280,7 @@
         ],
         "input_schema": {
           "type": "object",
-          "title": "Edit Sign · v0.5.12",
+          "title": "Edit Sign · v0.5.14",
           "x-solidcraft-icon": "icons/edit_sign.svg",
           "properties": {
             "sign_id": {
@@ -239,6 +294,74 @@
               "type": "string",
               "title": "Editing",
               "default": ""
+            },
+            "favourite_action": {
+              "type": "string",
+              "title": "On apply",
+              "enum": [
+                "No change",
+                "Save new",
+                "Replace",
+                "Delete"
+              ],
+              "default": "No change",
+              "description": "Save all settings including the wording. Changes to favourites are separate from design undo.",
+              "x-solidcraft-section": "Favourites",
+              "x-solidcraft-section-open": false,
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "sign_id",
+                  "eq": ""
+                }
+              }
+            },
+            "favourite_name": {
+              "type": "string",
+              "title": "New name",
+              "default": "",
+              "maxLength": 48,
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "not": {
+                      "field": "sign_id",
+                      "eq": ""
+                    }
+                  },
+                  {
+                    "field": "favourite_action",
+                    "eq": "Save new"
+                  }
+                ]
+              }
+            },
+            "favourite_target": {
+              "type": "string",
+              "title": "Which favourite",
+              "default": "",
+              "x-solidcraft-choices": "hook",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "not": {
+                      "field": "sign_id",
+                      "eq": ""
+                    }
+                  },
+                  {
+                    "any": [
+                      {
+                        "field": "favourite_action",
+                        "eq": "Replace"
+                      },
+                      {
+                        "field": "favourite_action",
+                        "eq": "Delete"
+                      }
+                    ]
+                  }
+                ]
+              }
             },
             "sign_type": {
               "$ref": "#/$defs/sign_type",
@@ -1489,7 +1612,7 @@
           "required": [
             "sign_id"
           ],
-          "title": "Edit Sign · v0.5.12"
+          "title": "Edit Sign · v0.5.14"
         },
         "dialog_hook": true,
         "host_ui": false
@@ -1507,15 +1630,27 @@
     "sign_type": {
       "type": "string",
       "title": "Sign type",
-      "enum": [
-        "Sign",
-        "Keyring",
-        "Garden marker"
-      ],
       "default": "Sign",
       "description": "Choose a starting shape. Dimensions you edit stay yours when switching types.",
       "x-solidcraft-section": "Backing & style",
-      "x-solidcraft-section-open": false
+      "x-solidcraft-section-open": false,
+      "oneOf": [
+        {
+          "const": "Sign",
+          "title": "Sign",
+          "x-solidcraft-image": "previews/sign.png"
+        },
+        {
+          "const": "Keyring",
+          "title": "Keyring",
+          "x-solidcraft-image": "previews/keyring.png"
+        },
+        {
+          "const": "Garden marker",
+          "title": "Garden marker",
+          "x-solidcraft-image": "previews/garden-marker.png"
+        }
+      ]
     },
     "h_backing": {
       "type": "string",
@@ -1525,15 +1660,18 @@
       "oneOf": [
         {
           "const": "Rectangle",
-          "title": "Rectangle"
+          "title": "Rectangle",
+          "x-solidcraft-image": "previews/rectangle.png"
         },
         {
           "const": "Contour",
-          "title": "Follow text"
+          "title": "Follow text",
+          "x-solidcraft-image": "previews/contour.png"
         },
         {
           "const": "Round",
-          "title": "Round"
+          "title": "Round",
+          "x-solidcraft-image": "previews/round.png"
         }
       ],
       "x-solidcraft-visible-when": {
@@ -1713,16 +1851,24 @@
     "round_layout": {
       "type": "string",
       "title": "Lettering layout",
-      "enum": [
-        "Curved",
-        "Straight"
-      ],
       "default": "Curved",
       "x-solidcraft-visible-when": {
         "field": "h_backing",
         "eq": "Round"
       },
-      "description": "Curved puts line 1 on the upper arc, line 2 on the lower arc and line 3 in the centre."
+      "description": "Curved puts line 1 on the upper arc, line 2 on the lower arc and line 3 in the centre.",
+      "oneOf": [
+        {
+          "const": "Curved",
+          "title": "Curved",
+          "x-solidcraft-image": "previews/curved.png"
+        },
+        {
+          "const": "Straight",
+          "title": "Straight",
+          "x-solidcraft-image": "previews/straight.png"
+        }
+      ]
     },
     "c_plate_thickness": {
       "type": "number",
@@ -2424,14 +2570,30 @@
     "lettering_style": {
       "type": "string",
       "title": "Lettering style",
-      "enum": [
-        "Raised",
-        "Engraved",
-        "Flush inlay",
-        "Mirrored stamp"
-      ],
       "default": "Raised",
-      "description": "Engraved cuts into the plate. Flush inlay keeps the cut letters as a separate body. Mirrored stamp raises reversed lettering for a readable impression."
+      "description": "Engraved cuts into the plate. Flush inlay keeps the cut letters as a separate body. Mirrored stamp raises reversed lettering for a readable impression.",
+      "oneOf": [
+        {
+          "const": "Raised",
+          "title": "Raised",
+          "x-solidcraft-image": "previews/raised.png"
+        },
+        {
+          "const": "Engraved",
+          "title": "Engraved",
+          "x-solidcraft-image": "previews/engraved.png"
+        },
+        {
+          "const": "Flush inlay",
+          "title": "Flush inlay",
+          "x-solidcraft-image": "previews/flush-inlay.png"
+        },
+        {
+          "const": "Mirrored stamp",
+          "title": "Mirrored stamp",
+          "x-solidcraft-image": "previews/mirrored-stamp.png"
+        }
+      ]
     },
     "d_wording": {
       "type": "string",
@@ -2678,67 +2840,83 @@
       "oneOf": [
         {
           "const": "custom",
-          "title": "Custom hex"
+          "title": "Custom hex",
+          "x-solidcraft-swatch": "swatches/custom.png"
         },
         {
           "const": "#FFFFFF",
-          "title": "White"
+          "title": "White",
+          "x-solidcraft-swatch": "swatches/ffffff.png"
         },
         {
           "const": "#000000",
-          "title": "Black"
+          "title": "Black",
+          "x-solidcraft-swatch": "swatches/000000.png"
         },
         {
           "const": "#F4E8D0",
-          "title": "Cream"
+          "title": "Cream",
+          "x-solidcraft-swatch": "swatches/f4e8d0.png"
         },
         {
           "const": "#C0C7D0",
-          "title": "Silver"
+          "title": "Silver",
+          "x-solidcraft-swatch": "swatches/c0c7d0.png"
         },
         {
           "const": "#373C43",
-          "title": "Charcoal"
+          "title": "Charcoal",
+          "x-solidcraft-swatch": "swatches/373c43.png"
         },
         {
           "const": "#192B4D",
-          "title": "Navy"
+          "title": "Navy",
+          "x-solidcraft-swatch": "swatches/192b4d.png"
         },
         {
           "const": "#2C6AC7",
-          "title": "Royal blue"
+          "title": "Royal blue",
+          "x-solidcraft-swatch": "swatches/2c6ac7.png"
         },
         {
           "const": "#25C9D0",
-          "title": "Cyan"
+          "title": "Cyan",
+          "x-solidcraft-swatch": "swatches/25c9d0.png"
         },
         {
           "const": "#187F79",
-          "title": "Teal"
+          "title": "Teal",
+          "x-solidcraft-swatch": "swatches/187f79.png"
         },
         {
           "const": "#26563A",
-          "title": "Forest green"
+          "title": "Forest green",
+          "x-solidcraft-swatch": "swatches/26563a.png"
         },
         {
           "const": "#A62938",
-          "title": "Crimson"
+          "title": "Crimson",
+          "x-solidcraft-swatch": "swatches/a62938.png"
         },
         {
           "const": "#D05B21",
-          "title": "Orange"
+          "title": "Orange",
+          "x-solidcraft-swatch": "swatches/d05b21.png"
         },
         {
           "const": "#E8B44D",
-          "title": "Gold"
+          "title": "Gold",
+          "x-solidcraft-swatch": "swatches/e8b44d.png"
         },
         {
           "const": "#724390",
-          "title": "Purple"
+          "title": "Purple",
+          "x-solidcraft-swatch": "swatches/724390.png"
         },
         {
           "const": "#EFAAC5",
-          "title": "Rose"
+          "title": "Rose",
+          "x-solidcraft-swatch": "swatches/efaac5.png"
         }
       ],
       "x-solidcraft-section": "Colours",
@@ -2778,67 +2956,83 @@
       "oneOf": [
         {
           "const": "custom",
-          "title": "Custom hex"
+          "title": "Custom hex",
+          "x-solidcraft-swatch": "swatches/custom.png"
         },
         {
           "const": "#FFFFFF",
-          "title": "White"
+          "title": "White",
+          "x-solidcraft-swatch": "swatches/ffffff.png"
         },
         {
           "const": "#000000",
-          "title": "Black"
+          "title": "Black",
+          "x-solidcraft-swatch": "swatches/000000.png"
         },
         {
           "const": "#F4E8D0",
-          "title": "Cream"
+          "title": "Cream",
+          "x-solidcraft-swatch": "swatches/f4e8d0.png"
         },
         {
           "const": "#C0C7D0",
-          "title": "Silver"
+          "title": "Silver",
+          "x-solidcraft-swatch": "swatches/c0c7d0.png"
         },
         {
           "const": "#373C43",
-          "title": "Charcoal"
+          "title": "Charcoal",
+          "x-solidcraft-swatch": "swatches/373c43.png"
         },
         {
           "const": "#192B4D",
-          "title": "Navy"
+          "title": "Navy",
+          "x-solidcraft-swatch": "swatches/192b4d.png"
         },
         {
           "const": "#2C6AC7",
-          "title": "Royal blue"
+          "title": "Royal blue",
+          "x-solidcraft-swatch": "swatches/2c6ac7.png"
         },
         {
           "const": "#25C9D0",
-          "title": "Cyan"
+          "title": "Cyan",
+          "x-solidcraft-swatch": "swatches/25c9d0.png"
         },
         {
           "const": "#187F79",
-          "title": "Teal"
+          "title": "Teal",
+          "x-solidcraft-swatch": "swatches/187f79.png"
         },
         {
           "const": "#26563A",
-          "title": "Forest green"
+          "title": "Forest green",
+          "x-solidcraft-swatch": "swatches/26563a.png"
         },
         {
           "const": "#A62938",
-          "title": "Crimson"
+          "title": "Crimson",
+          "x-solidcraft-swatch": "swatches/a62938.png"
         },
         {
           "const": "#D05B21",
-          "title": "Orange"
+          "title": "Orange",
+          "x-solidcraft-swatch": "swatches/d05b21.png"
         },
         {
           "const": "#E8B44D",
-          "title": "Gold"
+          "title": "Gold",
+          "x-solidcraft-swatch": "swatches/e8b44d.png"
         },
         {
           "const": "#724390",
-          "title": "Purple"
+          "title": "Purple",
+          "x-solidcraft-swatch": "swatches/724390.png"
         },
         {
           "const": "#EFAAC5",
-          "title": "Rose"
+          "title": "Rose",
+          "x-solidcraft-swatch": "swatches/efaac5.png"
         }
       ],
       "description": "Colour of the raised lettering and any border."

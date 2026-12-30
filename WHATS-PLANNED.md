@@ -2,6 +2,14 @@
 
 [Back to Sign Maker](README.md) · [Using the presets](plugin/README.md#sign-types)
 
+## Available in v0.5.14
+
+Backing and text colours have matching swatches. Sign type, shape, round lettering layout and lettering style now have illustrated choices. All sections still default to folded.
+
+## Saved favourites in v0.5.14
+
+[Saved favourites](plugin/README.md#favourites) reuse named sign, keyring and garden marker settings across designs. Save from Create or Edit and start a new sign from a favourite. The section starts folded.
+
 ## Available in v0.5.12
 
 [Lettering styles](plugin/README.md#lettering-styles) adds raised, engraved, flush inlay and mirrored stamp options. All settings sections start collapsed. The inlay is intended for co-printing. A removable insert still needs fit testing.
@@ -45,7 +53,6 @@ These are working priorities. Versions and scope may change after print tests an
 ## Other ideas to explore
 
 - **SVG logos (deferred)**. Revisit when SolidCraft supports a native file picker in command plugins. Keep SVG controls out of Create Sign and Edit Sign until then.
-- **Saved favourites** for hanging signs, magnetic fridge labels, luggage tags and pet tags. Reuse the same underlying sign or keyring.
 - **Stencils** with bridges that keep the centres of O, A and 8 attached.
 - **QR plaques** for a website or guest Wi-Fi. Generate locally, preserve a clear margin and scan a printed sample.
 - **LED lightboxes** with a removable translucent face and a cable exit. Consider a separate command if the enclosure needs its own workflow.

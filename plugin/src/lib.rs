@@ -19,6 +19,7 @@ use contour::Quality;
 
 struct Plugin;
 
+mod favourites;
 mod saved;
 use saved::Signs;
 
@@ -348,15 +349,18 @@ impl Guest for Plugin {
 
 impl dialog_provider::Guest for Plugin {
     fn update_fields(entry: String, values: String) -> Result<String, PluginError> {
+        let inputs: Value = serde_json::from_str(&values)
+            .map_err(|error| invalid("inputs", error.to_string()))?;
         let mut patch = if entry == "edit-sign" {
-            let inputs: Value = serde_json::from_str(&values)
-                .map_err(|error| invalid("inputs", error.to_string()))?;
             Signs::load()?.edit_fields(&inputs)?
         } else {
             let sign: Sign = serde_json::from_str(&values)
                 .map_err(|error| invalid("inputs", error.to_string()))?;
             sign.dialog_hints()?
         };
+        if entry != "apply-sign-changes" {
+            favourites::patch(&inputs, &mut patch, entry == "create-sign")?;
+        }
         // The schema derives the dropdown defaults from the saved boolean
         // controls. A second hook default would override explicit CLI edits.
         for (key, _, _) in SWITCHES {
@@ -455,6 +459,7 @@ fn save_sign(mut settings: Value, editing: bool) -> Result<Value, PluginError> {
             }
         }
     }
+    let favourite = favourites::Request::take(&mut settings)?;
     let mut sign: Sign = serde_json::from_value(settings.clone())
         .map_err(|error| invalid("inputs", error.to_string()))?;
     let preview = run("plugin.preview", json!({}))?["preview"] == true;
@@ -476,6 +481,7 @@ fn save_sign(mut settings: Value, editing: bool) -> Result<Value, PluginError> {
         if let Some(fields) = settings.as_object_mut() {
             fields.remove("sign_id");
         }
+        favourite.commit(&settings)?;
         result["sign_id"] = json!(signs.append(settings, features, &current)?);
     }
     Ok(result)

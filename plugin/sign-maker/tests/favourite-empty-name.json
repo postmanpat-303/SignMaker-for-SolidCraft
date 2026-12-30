@@ -1,0 +1,11 @@
+{
+  "entry": "create-sign",
+  "params": {
+    "favourite_action": "Save new",
+    "favourite_name": "   "
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "non-empty name"
+  }
+}

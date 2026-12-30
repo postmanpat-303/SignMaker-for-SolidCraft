@@ -1,6 +1,6 @@
 [package]
 name = "sign-maker"
-version = "0.5.12"
+version = "0.5.14"
 edition = "2021"
 
 [lib]

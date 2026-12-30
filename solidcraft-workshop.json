@@ -3,10 +3,10 @@
   "id": "sign-maker",
   "name": "Sign Maker",
   "kind": "plugin",
-  "version": "0.5.12",
+  "version": "0.5.14",
   "licence": "MIT",
   "min_app_version": "0.74.0",
-  "summary": "Make signs, keyrings and garden markers with raised, engraved, flush inlay or mirrored stamp lettering.",
+  "summary": "Design signs, keyrings and garden markers with illustrated menus, colour swatches, curved lettering and reusable favourites.",
   "description": "README.md",
   "category": "generators",
   "tags": [
@@ -28,8 +28,24 @@
   ],
   "files": [
     {
-      "asset": "sign-maker-0.5.12.zip",
+      "asset": "sign-maker-0.5.14.zip",
       "role": "package"
+    },
+    {
+      "path": "docs/sign-maker-v0.5.14-types.png",
+      "role": "image"
+    },
+    {
+      "path": "docs/sign-maker-v0.5.14-colours.png",
+      "role": "image"
+    },
+    {
+      "path": "docs/sign-maker-v0.5.14-styles.png",
+      "role": "image"
+    },
+    {
+      "path": "docs/sign-maker-v0.5.14-favourites.png",
+      "role": "image"
     },
     {
       "path": "docs/sign-maker-v0.5.5-tabs.png",
@@ -44,10 +60,6 @@
       "role": "image"
     },
     {
-      "path": "docs/contour-automatic.png",
-      "role": "image"
-    },
-    {
       "path": "docs/sign-maker-v0.5.4-studio.png",
       "role": "image"
     },
@@ -57,18 +69,6 @@
     },
     {
       "path": "docs/sign-maker-v0.5.4-pockets.png",
-      "role": "image"
-    },
-    {
-      "asset": "sign-maker-v0.5.3-rounded-tab-example.png",
-      "role": "image"
-    },
-    {
-      "path": "docs/follow-text-gaming-room.jpg",
-      "role": "image"
-    },
-    {
-      "path": "docs/follow-text-failte.jpg",
       "role": "image"
     }
   ]

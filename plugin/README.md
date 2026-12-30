@@ -4,11 +4,15 @@ A native desktop plugin based on [SignMaker for SolidCraft](https://github.com/p
 
 ## Install and use
 
-Sign Maker v0.5.12 requires SolidCraft 0.74.0 or newer for single-body extrusion.
+Sign Maker v0.5.14 requires SolidCraft 0.74.0 or newer for single-body extrusion.
+
+Open **Backing & style** for illustrated sign types, shapes and round lettering layouts. Open **Lettering** to compare the four lettering styles. Scroll inside the menu to see **Mirrored stamp**. Under **Colours**, choose a named swatch for the backing or text, or select the striped **Custom hex** tile to enter a colour. The illustrations are examples. Preview shows your actual sign.
+
+All six sections default to folded. SolidCraft can remember expanded sections when you reopen the dialog. Click a heading to fold it again.
 
 The **Create Sign** and **Edit Sign** titles show the installed version. With **Check at start and once a day** enabled, SolidCraft checks the [GitHub releases](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases) for updates. Open **Preferences → Plugins → Sign Maker** and choose **Update to…** when a newer stable release is available. Review the package and confirm **Update**. SolidCraft handles the download and checksum verification. Sign Maker itself has no network access. You can also compare the version on [SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker).
 
-1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.12.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
+1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.14.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
 2. Click **Create Sign** on the Model ribbon. Choose **Sign type** under **Backing & style**. With **Sign**, choose **Rectangle**, **Round** or **Follow text**.
 3. Set the plate size under **Dimensions & mounting**. For signs with fasteners, set **Screw holes** to 1–4, enter the finished hole diameter, and choose a position for each hole. For **Rectangle**, choose **Inside plate** or **Outside on mounting tabs**. **Follow text** puts holes on tabs attached to the outline. Inside holes reserve space for the lettering. External tabs extend the finished dimensions beyond the backing and join it through rounded shoulders.
 4. Enter your wording under **Lettering** and pick a font. Open **Colours** to set the backing and text colours. Check the preview and click **Create Sign**.
@@ -18,6 +22,18 @@ The **Create Sign** and **Edit Sign** titles show the installed version. With **
 Installation requires no folder path or file access.
 
 Very long or detailed lettering can exceed SolidCraft’s 1 MiB sketch report limit. If SolidCraft 0.76 reports a command result size error for `sketch.inspect`, shorten the wording or try a simpler font.
+
+## Favourites
+
+Open **Favourites** at the top of Create Sign or below the sign selector in Edit Sign. It starts folded.
+
+1. Set up a sign, keyring or garden marker. Under **Favourites**, choose **On create → Save new** or **On apply → Save new**, enter a name and finish creating or editing the sign.
+2. In any design, open **Create Sign → Favourites → Use preset** before editing other fields. Select a favourite, then change the wording or any other setting. To pick a different preset, cancel and reopen Create Sign.
+3. Leave **On create** at **No change** to keep the original favourite. To update an existing favourite, select **Replace** and choose its name. **Delete** removes the chosen favourite when you finish the sign. Both actions still create or edit the sign.
+
+For example, save a garden marker named *Herbs* with the wording *Basil*. Load *Herbs* on the next sign and change *Basil* to *Mint*. Each sign remains independently editable.
+
+Favourites include the wording, font names, colours, dimensions, lettering style and relevant mounting options. SolidCraft stores them in Sign Maker’s local user settings across designs. A shared design contains the sign settings only. Preview, Cancel and failed submissions leave the library unchanged. Undo affects the sign only. SolidCraft allows 64 KiB of settings per plugin. Delete unused favourites if you reach the limit.
 
 ## Sign types
 
@@ -33,7 +49,7 @@ The default relief adds 1 mm to each backing. Changing type updates untouched di
 
 **Garden marker.** Height refers to the label only. The centred stake and label form one plate with sloping shoulders and a 1 mm flat tip. Make the label at least 8 mm wider than the stake. The lettering stays on the label. Try a plant name on line 1 and variety on line 2.
 
-Extra font selectors appear after entering the corresponding line. Line spacing appears when a second or third line is in use. All five settings sections start folded in Create Sign and Edit Sign. Open Lettering to change the wording or style.
+Extra font selectors appear after entering the corresponding line. Line spacing appears when a second or third line is in use. All six settings sections start folded in Create Sign and Edit Sign. Open Lettering to change the wording or style.
 
 **Editing dimensions in SolidCraft 0.77** — Type a value and press **Tab** or click another field to preview it. **Enter** submits the whole sign and may scroll to the error at the bottom if a line does not fit. During preview, a message on the plate identifies the oversized line. Widen the plate or reduce the line size to see the lettering again.
 

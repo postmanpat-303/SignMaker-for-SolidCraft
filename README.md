@@ -2,11 +2,33 @@
 
 Design editable two-colour signs, keyrings and garden markers in the SolidCraft desktop app. Choose a lettering style, a rectangular, circular or text-shaped backing, screw tabs and embedded magnet pockets.
 
-**[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.12](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.12/sign-maker-0.5.12.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
+**[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.14](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.14/sign-maker-0.5.14.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
 
-[![Four sign styles on a cutting mat, featuring a teal Sign Maker script sign, a gold Art Deco Studio plaque, a retro Hello sign and a green Workshop plaque](docs/sign-maker-workshop-four-styles.png)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
+[![Sign Maker, a round North Shore plaque, a Studio sign, a keyring, a stamp and a garden marker](docs/sign-maker-v0.5.14-cover.png)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
 
-## New in v0.5.12
+*AI-generated cover illustration. The screenshots below show Sign Maker running in SolidCraft 0.78.*
+
+## New in v0.5.14
+
+**Choose by picture.** Open **Backing & style** to compare signs, keyrings and garden markers. Choose a shape, then try straight or curved lettering on a round sign.
+
+![Sign type previews in Create Sign](docs/sign-maker-v0.5.14-types.png)
+
+**Pick two colours.** Open **Colours** and choose from 15 named swatches for the backing and text. Scroll for more colours or choose **Custom hex** to enter your own. Try Navy with Gold as shown here.
+
+![Gold lettering on a navy backing with the text colour grid open](docs/sign-maker-v0.5.14-colours.png)
+
+**Compare lettering styles.** Open **Lettering → Lettering style** to see raised, engraved, flush inlay and mirrored stamp examples.
+
+![Four illustrated lettering options beside the live preview](docs/sign-maker-v0.5.14-styles.png)
+
+**Reuse a favourite.** Under **Favourites**, choose **On create → Save new**, name your preset and finish creating the sign. In a new design, choose **Use preset** before changing the wording. Favourites stay in your local SolidCraft settings. [Using favourites](plugin/README.md#favourites)
+
+![Favourites menu with Save new, Replace and Delete](docs/sign-maker-v0.5.14-favourites.png)
+
+All six settings sections default to collapsed. SolidCraft can remember expanded sections.
+
+## Lettering styles
 
 Open **Lettering → Lettering style** in Create Sign or Edit Sign.
 
@@ -14,8 +36,6 @@ Open **Lettering → Lettering style** in Create Sign or Edit Sign.
 - **Engraved** cuts the letters into the backing.
 - **Flush inlay** fills the recesses with a separate Text body. Assign it a second filament in your slicer for a flat two-colour finish. The parts fit edge to edge for co-printing, with no gap for removable inserts.
 - **Mirrored stamp** reverses the raised letters so the impression reads normally.
-
-All five settings sections default to collapsed. SolidCraft can retain a previously expanded section.
 
 ## New in v0.5.11
 
@@ -128,7 +148,7 @@ Instead of a rectangular plate, make the backing follow the shape of the letters
 | --- | --- | --- |
 | ![Navy and cyan](docs/follow-text-gaming-room.jpg) | ![Charcoal and amber](docs/follow-text-workshop.jpg) | ![Forest green and ivory](docs/follow-text-failte.jpg) |
 
-The four-sign cover is an AI-generated illustration. The three gallery examples above are rendered from SolidCraft models generated with the released plugin. The Makers and Co. sign and the v0.5.4 views are direct SolidCraft snapshots.
+The three gallery examples above are rendered from SolidCraft models generated with the released plugin. The Makers and Co. sign and the v0.5.4 views are direct SolidCraft snapshots.
 
 ## Install or update the SolidCraft plugin
 
@@ -136,7 +156,7 @@ The four-sign cover is an AI-generated illustration. The three gallery examples 
 2. In SolidCraft, open **Preferences → Plugins → Install plugin…** and select the ZIP. Confirm replacement if updating.
 3. Open **Sign Maker**. Enter the wording and dimensions, choose a shape and colours, and click **Create Sign**.
 
-Sign Maker v0.5.12 requires SolidCraft 0.74.0 or newer for single-body extrusion. For older hosts, see [v0.5.5](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/v0.5.5). No file or network permissions are requested. For the original rectangular-only plugin, see [v0.4.11](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/v0.4.11). For v0.49.1 or earlier see [v0.4.8](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/plugin-v0.4.8).
+Sign Maker v0.5.14 requires SolidCraft 0.74.0 or newer for single-body extrusion. For older hosts, see [v0.5.5](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/v0.5.5). No file or network permissions are requested. For the original rectangular-only plugin, see [v0.4.11](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/v0.4.11). For v0.49.1 or earlier see [v0.4.8](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/plugin-v0.4.8).
 
 ## Source and build
 

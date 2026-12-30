@@ -3,6 +3,8 @@
 import argparse
 import json
 import math
+import os
+from unittest.mock import patch
 from pathlib import Path
 import subprocess
 from time import perf_counter
@@ -33,9 +35,20 @@ def border_options(manifest):
     return manifest["$defs"]["i_border"]["oneOf"]
 
 
-def package_icons(manifest):
-    schemas = [entry["input_schema"] for entry in manifest["runtime"]["entries"]]
-    return sorted({item["x-solidcraft-icon"] for item in schemas + border_options(manifest)})
+def package_artwork(manifest):
+    paths = set()
+    def collect(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key in ("x-solidcraft-icon", "x-solidcraft-swatch", "x-solidcraft-image"):
+                    paths.add(value)
+                else:
+                    collect(value)
+        elif isinstance(node, list):
+            for value in node:
+                collect(value)
+    collect(manifest)
+    return sorted(paths)
 
 
 def check_raised_text(model, document):
@@ -44,6 +57,63 @@ def check_raised_text(model, document):
                    for row in timeline), timeline
     accents = [b for b in model["bodies"] if b["name"].startswith("Text")]
     assert len(accents) == 1 and accents[0]["name"] == "Text" and accents[0]["closed"], accents
+
+
+def check_favourites(cli, directory, invocation):
+    # Every cli_steps run opens a fresh design. Never touch the user's library.
+    with TemporaryDirectory(dir=directory) as profile, patch.dict(
+        os.environ, SOLIDCRAFT_SETTINGS_DIR=str(profile)
+    ):
+        def create(**params):
+            return step("plugin.run", **invocation, params=params)
+
+        def read(*steps):
+            *_, reply, saved = cli_steps(cli, directory, [
+                *steps, step("storage.get", plugin="sign-maker")])
+            settings = saved["document"]["signs"][-1]["settings"]
+            assert not any("favourite" in k or k in ("sign_id", "loaded_sign") for k in settings)
+            return reply["result"]["sign_id"], settings
+
+        name = "Café"
+        new = dict(favourite_action="Save new", favourite_name=name)
+        original = create(**new, h_backing="Round", round_diameter=110,
+                          c_screw_hole_count=4, lettering_style="Flush inlay",
+                          d_wording="CAFE", d_line_2="Open", e_font_2="Georgia",
+                          sizing="Manual", line_1_size=7, line_2_size=5,
+                          l_plate_hex="#226644")
+        cli_steps(cli, directory, [dict(original, params=dict(original['params'], preview=True))])
+        _, stored = read(original)
+        _, loaded = read(create(favourite=name))
+        assert stored == loaded, (stored, loaded)
+        assert loaded["round_diameter"] == 110 and loaded["line_2_size"] == 5
+        assert loaded["auto_fit"] is False and loaded["c_screw_hole_count"] == 4
+        _, changed = read(create(favourite=name, d_wording="SHOP", d_line_2=""))
+        assert changed["d_wording"] == "SHOP" and not changed["d_line_2"]
+        assert read(create(favourite=name))[1] == stored
+
+        def refused(command, reason):
+            script = directory / "reject.json"
+            script.write_text(json.dumps([command]), encoding="utf-8")
+            result = subprocess.run([cli, "run", str(script), "--results"],
+                                    capture_output=True, encoding="utf-8")
+            assert result.returncode and reason in result.stderr + result.stdout, result
+
+        refused(create(**dict(new, favourite_name="  CAFÉ ")), "Name already used")
+        refused(create(**dict(new, favourite_name=" ")), "non-empty")
+        refused(create(favourite_action="Delete"), "Choose an existing")
+        tag = create(sign_type="Keyring", d_wording="KEY", ring_side="Right")
+        key, _ = read(tag)
+        edit = step("plugin.run", **dict(invocation, entry="edit-sign"),
+                    params=dict(sign_id=key, favourite_action="Replace",
+                                favourite_target=name, d_wording="BIKE"))
+        cli_steps(cli, directory, [tag, dict(edit, params=dict(edit['params'], preview=True))])
+        assert read(create(favourite=name))[1] == stored
+        _, updated = read(tag, edit)
+        assert updated["d_wording"] == "BIKE" and updated["ring_side"] == "Right"
+        assert read(create(favourite=name))[1] == updated
+        read(create(favourite_action="Delete", favourite_target=name))
+        read(original)  # Name becomes available again after removal.
+        print("Passed cross-design favourites, previews, overrides, validation, edit and removal", flush=True)
 
 
 def check_presets(cli, directory, invocation):
@@ -366,7 +436,7 @@ def check_sections(declared):
     keys = list(declared["$defs"])
     style = declared["$defs"]["lettering_style"]
     assert style["default"] == "Raised"
-    assert style["enum"] == ["Raised", "Engraved", "Flush inlay", "Mirrored stamp"]
+    assert [item["const"] for item in style["oneOf"]] == ["Raised", "Engraved", "Flush inlay", "Mirrored stamp"]
     assert keys.index("lettering_style") == keys.index("sizing") + 1
     assert declared["$defs"]["auto_fit"]["default"] is True
     assert declared["$defs"]["sizing"]["x-solidcraft-section"] == "Lettering"
@@ -433,9 +503,23 @@ def check(cli, archive):
     assert "plugin.preview" in declared["runtime"]["commands"]
     schema = declared["runtime"]["entries"][0]["input_schema"]
     assert schema["x-solidcraft-field-order"] == "declared"
-    keys = list(schema["properties"])
+    keys = [k for k in schema["properties"] if k in declared["$defs"]]
     assert keys == list(declared["$defs"])
     check_sections(declared)
+    for field in ("sign_type", "h_backing", "round_layout", "lettering_style",
+                  "k_plate_preset", "m_accent_preset"):
+        options = declared["$defs"][field]["oneOf"]
+        key = "x-solidcraft-swatch" if field.endswith("_preset") else "x-solidcraft-image"
+        assert len({option[key] for option in options}) == len(options)
+        for option in options:
+            if key == "x-solidcraft-swatch":
+                assert option[key] == "swatches/" + option["const"].lower().strip("#") + ".png"
+    assert "user-storage@0.1" in declared["capabilities"]
+    for entry in (create, launch_edit):
+        props = entry["input_schema"]["properties"]
+        heading = props["favourite" if entry is create else "favourite_action"]
+        assert heading["x-solidcraft-section"] == "Favourites"
+        assert heading["x-solidcraft-section-open"] is False
     assert keys[:6] == ["sign_type", "h_backing", "i_border", "h_outline_width", "pieces", "h_bridge_width"]
     quality = declared["$defs"]["h_contour_quality"]
     assert quality["enum"] == ["Automatic", "Standard", "Fine", "Smooth"]
@@ -444,7 +528,7 @@ def check(cli, archive):
     options = border_options(declared)
     assert [option["const"] for option in options] == list(styles)
     with ZipFile(archive) as packaged:
-        for icon in package_icons(declared):
+        for icon in package_artwork(declared):
             assert packaged.namelist().count(icon) == 1
             assert packaged.read(icon) == (PACKAGE / icon).read_bytes()
     with TemporaryDirectory(dir=ROOT / "dist") as scratch:
@@ -455,6 +539,8 @@ def check(cli, archive):
         permissions = installer["permissions"]
         assert not permissions["command_groups"] and not permissions["files"], permissions
         inspected, = cli_steps(cli, directory, [step("plugin.inspect", path=str(PACKAGE))])
+        check_favourites(cli, directory, dict(path=str(PACKAGE), approval=inspected["approval"],
+                                               entry="create-sign"))
         check_lettering_styles(cli, directory, dict(path=str(PACKAGE), approval=inspected["approval"],
                                                      entry="create-sign"))
         check_fit_feedback(cli, directory, dict(path=str(PACKAGE), approval=inspected["approval"],
@@ -794,7 +880,7 @@ def main():
     with ZipFile(archive, "w", ZIP_DEFLATED) as output:
         for item in (MANIFEST, MODULE):
             output.write(item, item.name)
-        for icon in package_icons(manifest):
+        for icon in package_artwork(manifest):
             output.write(PACKAGE / icon, icon)
     if args.check_with:
         check(args.check_with, archive)
