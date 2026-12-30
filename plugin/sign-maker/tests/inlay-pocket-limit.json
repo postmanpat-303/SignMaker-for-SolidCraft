@@ -1,0 +1,14 @@
+{
+  "entry": "create-sign",
+  "params": {
+    "magnet_count": 1,
+    "magnet_size": "6x2",
+    "magnet_pause_height": 99,
+    "lettering_style": "Flush inlay",
+    "j_relief": 0.6
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "Reduce lettering depth"
+  }
+}

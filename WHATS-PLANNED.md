@@ -2,6 +2,14 @@
 
 [Back to Sign Maker](README.md) · [Using the presets](plugin/README.md#sign-types)
 
+## Available in v0.5.12
+
+[Lettering styles](plugin/README.md#lettering-styles) adds raised, engraved, flush inlay and mirrored stamp options. All settings sections start collapsed. The inlay is intended for co-printing. A removable insert still needs fit testing.
+
+## Available in v0.5.11
+
+Each line can have its own manual font size. Automatic fitting remains the default.
+
 ## Available in v0.5.9
 
 Round signs support upper and lower arcs, a centre line, straight lettering and up to four internal mounting holes. Choose Round under Shape in the existing sign dialog.
@@ -30,7 +38,7 @@ These are working priorities. Versions and scope may change after print tests an
 
 | Candidate | First useful version | What to check |
 | --- | --- | --- |
-| Future · Lettering | Engraved text, mirrored stamps for clay, then flush or removable inlays | Keep raised borders independent of cuts. Check pocket roofs, readable mirrored impressions and fit coupons. |
+| Future · Removable inlays | Separate inserts with adjustable clearance | Print fit coupons before choosing defaults. |
 | Future · Batch labels | Paste one label per line for drawer organisers, filament bins or magnetic word tiles | Preview the footprint and count. Start with a small limit and edit a batch as one unit. |
 | v0.7.0 · Replaceable signs | Slide-in inserts for door plaques and freestanding desk nameplates | Print a short rail sample before choosing the default clearance. |
 

@@ -1,5 +1,5 @@
 use super::{
-    extrude_profile, extrude_text, invalid, preview_result,
+    extrude_profile, invalid, preview_result,
     round_layout::{plan, Plan},
     run, start_sketch, text_bounds, PluginError, Sign,
 };
@@ -37,7 +37,7 @@ impl Sign {
             )?;
         }
         let base = extrude_profile(&plate, self.plate_name(), self.thickness, Some([0.0, 0.0]))?;
-        let sketch = start_sketch(self.thickness)?;
+        let sketch = self.letter_sketch()?;
         let mut result = json!({"sign_type":"Sign","wording":wording,"backing":"Round","diameter_mm":self.round_diameter,
             "screw_holes":plan.holes.len(),"hole_centers_mm":plan.holes,"text_radius_mm":plan.safe,"border_pieces":0,"border_rings":0});
         if self.round_layout == Layout::Straight {
@@ -77,7 +77,8 @@ impl Sign {
             }
             result["line_heights_mm"] = json!(heights);
         }
-        let text = extrude_text(&sketch, self.relief, self.edit_preview)?;
+        run("sketch.finish", json!({}))?;
+        let text = self.form_letters(&sketch, &base)?;
         if preview {
             return preview_result(
                 wording,
@@ -93,10 +94,7 @@ impl Sign {
             "appearance.assign",
             json!({"bodies":base,"color":plate_color}),
         )?;
-        run(
-            "appearance.assign",
-            json!({"bodies":text,"color":accent_color}),
-        )?;
+        super::lettering::colour(&text, accent_color)?;
         Ok(result)
     }
 

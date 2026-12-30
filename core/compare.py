@@ -17,13 +17,13 @@ def reference():
         ("POCKETS", "struct MagnetPockets {", "struct PlateLayout"),
         ("CONSTANTS", "const MAGNET_WALL:", "fn timeline("),
         ("FUNCTIONS", "fn magnet_dimensions(", "fn hole_directions("),
-        ("VALIDATION", "for (field, value, min, max) in [", "let wording = self.wording"),
-        ("BACKING", "self.thickness = self.thickness.max(pockets.pause_height", ";"),
+        ("VALIDATION", "for (field, value, min, max) in [", "self.thickness = backing_height"),
+        ("BACKING", "self.thickness = backing_height(self.thickness, pockets.pause_height", ";"),
     ]:
         first = source.index(start)
         code = source[first:source.index(stop, first)]
         if marker == "BACKING":
-            code = code.replace("self.", "sign.") + ";"
+            code = code.replace("self.cut_depth()", "0.0").replace("self.", "sign.") + ";"
         wrapper = wrapper.replace("// " + marker, code)
     path = BUILD / "reference.rs"
     path.write_text(wrapper, encoding="utf-8")

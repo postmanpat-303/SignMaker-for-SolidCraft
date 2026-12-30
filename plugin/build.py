@@ -319,8 +319,55 @@ def check_fit_feedback(cli, directory, invocation):
     print("Passed fit previews, recovery, storage and create/edit refusal")
 
 
+def check_lettering_styles(cli, directory, invocation):
+    def create(style, **extra):
+        params = dict(d_wording="F", lettering_style=style, j_relief=0.6, **extra)
+        return step("plugin.run", **invocation, params=params)
+
+    # A single left hole shifts the available lettering area, not the frame.
+    for style in ("Raised", "Mirrored stamp"):
+        reply, model = cli_steps(cli, directory, [
+            create(style, c_screw_hole_count=1, c_screw_hole_1="left", i_border="Single Line"),
+            step("inspect.measure")])
+        box = next(b["bbox"] for b in model["bodies"] if b["name"] == "Text")
+        assert abs(box["min"][0] + box["max"][0]) < 1e-6, box
+        assert reply["result"]["lettering_style"] == style
+    moments = []
+    for style in ("Raised", "Mirrored stamp"):
+        _, model = cli_steps(cli, directory, [create(style), step("inspect.measure")])
+        text = next(b for b in model["bodies"] if b["name"] == "Text")
+        moments.append(text["center_of_mass"])
+    x, y, z = moments[0]
+    assert abs(x) > 0.01 and math.dist([-x, y, z], moments[1]) < 1e-5, moments
+    for style in ("Engraved", "Flush inlay"):
+        initial = create(style, magnet_count=1, magnet_size="6x2", i_border="Double Line")
+        reply, model, saved = cli_steps(cli, directory, [
+            initial, step("inspect.measure"), step("storage.get", plugin="sign-maker")])
+        params = saved["document"]["signs"][0]["settings"]
+        assert params["lettering_style"] == style
+        bodies = {b["name"]: b for b in model["bodies"]}
+        assert set(bodies) == ({"Plate", "Border", "Text"} if style == "Flush inlay" else {"Plate", "Border"})
+        top = bodies["Plate"]["bbox"]["max"][2]
+        assert math.isclose(top, reply["result"]["slicer_pause_height_mm"] + 1.4)
+        assert math.isclose(bodies["Border"]["bbox"]["min"][2], top)
+        if "Text" in bodies:
+            assert math.isclose(bodies["Text"]["bbox"]["min"][2], top - 0.6)
+            assert math.isclose(bodies["Text"]["bbox"]["max"][2], top)
+        edit = dict(invocation, entry="edit-sign")
+        change = dict(sign_id=reply["result"]["sign_id"], lettering_style="Mirrored stamp")
+        _, updated, after = cli_steps(cli, directory, [
+            initial, step("plugin.run", **edit, params=change), step("inspect.measure")])
+        assert updated["result"]["lettering_style"] == "Mirrored stamp"
+        assert len(after["bodies"]) == 2
+    print("Passed reflection, asymmetric mounting, magnet roofs, independent borders and style edits")
+
+
 def check_sections(declared):
     keys = list(declared["$defs"])
+    style = declared["$defs"]["lettering_style"]
+    assert style["default"] == "Raised"
+    assert style["enum"] == ["Raised", "Engraved", "Flush inlay", "Mirrored stamp"]
+    assert keys.index("lettering_style") == keys.index("sizing") + 1
     assert declared["$defs"]["auto_fit"]["default"] is True
     assert declared["$defs"]["sizing"]["x-solidcraft-section"] == "Lettering"
     for key, default in [("sizing", "Auto fit"), ("pieces", "Joined"), ("weight", "Regular")]:
@@ -328,8 +375,8 @@ def check_sections(declared):
         assert declared["$defs"][key]["type"] == "string"
     assert [(field["x-solidcraft-section"], field["x-solidcraft-section-open"])
             for field in declared["$defs"].values() if "x-solidcraft-section" in field] == [
-                ("Backing & style", True), ("Dimensions & mounting", True),
-                ("Embedded magnets", False), ("Lettering", True), ("Colours", False)]
+                ("Backing & style", False), ("Dimensions & mounting", False),
+                ("Embedded magnets", False), ("Lettering", False), ("Colours", False)]
     # SolidCraft ends a folded section even at a hidden heading. Keep one
     # shape-independent heading and all mounting fields together in every form.
     for entry in declared["runtime"]["entries"]:
@@ -408,6 +455,8 @@ def check(cli, archive):
         permissions = installer["permissions"]
         assert not permissions["command_groups"] and not permissions["files"], permissions
         inspected, = cli_steps(cli, directory, [step("plugin.inspect", path=str(PACKAGE))])
+        check_lettering_styles(cli, directory, dict(path=str(PACKAGE), approval=inspected["approval"],
+                                                     entry="create-sign"))
         check_fit_feedback(cli, directory, dict(path=str(PACKAGE), approval=inspected["approval"],
                                                 entry="create-sign"))
         check_round_signs(cli, directory, dict(path=str(PACKAGE), approval=inspected["approval"],

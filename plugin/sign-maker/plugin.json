@@ -1,7 +1,7 @@
 {
   "id": "sign-maker",
   "name": "Sign Maker",
-  "version": "0.5.11",
+  "version": "0.5.12",
   "updates": {
     "github": "postmanpat-303/SignMaker-for-SolidCraft"
   },
@@ -43,7 +43,7 @@
         "effect": "edit",
         "input_schema": {
           "type": "object",
-          "title": "Create Sign · v0.5.11",
+          "title": "Create Sign · v0.5.12",
           "x-solidcraft-icon": "icons/sign_maker.svg",
           "x-solidcraft-submit-label": "Create Sign",
           "properties": {
@@ -134,6 +134,9 @@
             "sizing": {
               "$ref": "#/$defs/sizing"
             },
+            "lettering_style": {
+              "$ref": "#/$defs/lettering_style"
+            },
             "d_wording": {
               "$ref": "#/$defs/d_wording"
             },
@@ -222,7 +225,7 @@
         ],
         "input_schema": {
           "type": "object",
-          "title": "Edit Sign · v0.5.11",
+          "title": "Edit Sign · v0.5.12",
           "x-solidcraft-icon": "icons/edit_sign.svg",
           "properties": {
             "sign_id": {
@@ -924,6 +927,15 @@
                 }
               }
             },
+            "lettering_style": {
+              "$ref": "#/$defs/lettering_style",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "sign_id",
+                  "eq": ""
+                }
+              }
+            },
             "d_wording": {
               "$ref": "#/$defs/d_wording",
               "x-solidcraft-visible-when": {
@@ -1405,6 +1417,9 @@
             "sizing": {
               "$ref": "#/$defs/sizing"
             },
+            "lettering_style": {
+              "$ref": "#/$defs/lettering_style"
+            },
             "d_wording": {
               "$ref": "#/$defs/d_wording"
             },
@@ -1474,7 +1489,7 @@
           "required": [
             "sign_id"
           ],
-          "title": "Edit Sign · v0.5.11"
+          "title": "Edit Sign · v0.5.12"
         },
         "dialog_hook": true,
         "host_ui": false
@@ -1500,7 +1515,7 @@
       "default": "Sign",
       "description": "Choose a starting shape. Dimensions you edit stay yours when switching types.",
       "x-solidcraft-section": "Backing & style",
-      "x-solidcraft-section-open": true
+      "x-solidcraft-section-open": false
     },
     "h_backing": {
       "type": "string",
@@ -1740,7 +1755,7 @@
         }
       ],
       "x-solidcraft-section": "Dimensions & mounting",
-      "x-solidcraft-section-open": true
+      "x-solidcraft-section-open": false
     },
     "round_diameter": {
       "type": "number",
@@ -2388,7 +2403,7 @@
       "default": "Auto fit",
       "description": "Choose Manual to set each line size. A preview warning replaces lettering that does not fit.",
       "x-solidcraft-section": "Lettering",
-      "x-solidcraft-section-open": true,
+      "x-solidcraft-section-open": false,
       "x-solidcraft-defaults": [
         {
           "when": {
@@ -2405,6 +2420,18 @@
           "value": "Manual"
         }
       ]
+    },
+    "lettering_style": {
+      "type": "string",
+      "title": "Lettering style",
+      "enum": [
+        "Raised",
+        "Engraved",
+        "Flush inlay",
+        "Mirrored stamp"
+      ],
+      "default": "Raised",
+      "description": "Engraved cuts into the plate. Flush inlay keeps the cut letters as a separate body. Mirrored stamp raises reversed lettering for a readable impression."
     },
     "d_wording": {
       "type": "string",
@@ -2637,12 +2664,12 @@
     },
     "j_relief": {
       "type": "number",
-      "title": "Raised depth",
+      "title": "Lettering depth",
       "default": 1,
       "minimum": 0.1,
       "maximum": 50,
       "unit": "mm",
-      "description": "Height of the raised lettering and border above the backing."
+      "description": "Raised height or cut depth. Cuts leave at least 0.8 mm of backing above any magnet pocket. The backing thickens automatically if needed."
     },
     "k_plate_preset": {
       "type": "string",

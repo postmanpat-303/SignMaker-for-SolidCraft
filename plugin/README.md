@@ -4,16 +4,16 @@ A native desktop plugin based on [SignMaker for SolidCraft](https://github.com/p
 
 ## Install and use
 
-Sign Maker v0.5.11 requires SolidCraft 0.74.0 or newer for single-body extrusion.
+Sign Maker v0.5.12 requires SolidCraft 0.74.0 or newer for single-body extrusion.
 
 The **Create Sign** and **Edit Sign** titles show the installed version. With **Check at start and once a day** enabled, SolidCraft checks the [GitHub releases](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases) for updates. Open **Preferences → Plugins → Sign Maker** and choose **Update to…** when a newer stable release is available. Review the package and confirm **Update**. SolidCraft handles the download and checksum verification. Sign Maker itself has no network access. You can also compare the version on [SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker).
 
-1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.11.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
+1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.12.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
 2. Click **Create Sign** on the Model ribbon. Choose **Sign type** under **Backing & style**. With **Sign**, choose **Rectangle**, **Round** or **Follow text**.
 3. Set the plate size under **Dimensions & mounting**. For signs with fasteners, set **Screw holes** to 1–4, enter the finished hole diameter, and choose a position for each hole. For **Rectangle**, choose **Inside plate** or **Outside on mounting tabs**. **Follow text** puts holes on tabs attached to the outline. Inside holes reserve space for the lettering. External tabs extend the finished dimensions beyond the backing and join it through rounded shoulders.
 4. Enter your wording under **Lettering** and pick a font. Open **Colours** to set the backing and text colours. Check the preview and click **Create Sign**.
 
-**Live 3D preview:** Preview uses the same direct extrusion as Create Sign. All letters and decorative borders share one Text body, separate from the backing. This avoids the Combine Join warning for disconnected pieces. Standard can simplify unmounted contours in preview. Colours are assigned; SolidCraft may tint new preview material according to its graphics preferences. The first successful preview fits the view. Create Sign still creates the full-quality grouped model. Untick Preview if editing complex signs feels slow.
+**Live 3D preview:** Preview uses the same direct extrusion as Create Sign. Raised and mirrored letters share a Text body with any decorative border. Engraving and inlay keep a raised border separate. This avoids the Combine Join warning for disconnected pieces. Standard can simplify unmounted contours in preview. SolidCraft may tint new preview material according to its graphics preferences. The first successful preview fits the view. Create Sign still creates the full-quality grouped model. Untick Preview if editing complex signs feels slow.
 
 Installation requires no folder path or file access.
 
@@ -33,13 +33,28 @@ The default relief adds 1 mm to each backing. Changing type updates untouched di
 
 **Garden marker.** Height refers to the label only. The centred stake and label form one plate with sloping shoulders and a 1 mm flat tip. Make the label at least 8 mm wider than the stake. The lettering stays on the label. Try a plant name on line 1 and variety on line 2.
 
-Extra font selectors appear after entering the corresponding line. Line spacing appears when a second or third line is in use. Embedded magnets and Colours start folded.
+Extra font selectors appear after entering the corresponding line. Line spacing appears when a second or third line is in use. All five settings sections start folded in Create Sign and Edit Sign. Open Lettering to change the wording or style.
 
 **Editing dimensions in SolidCraft 0.77** — Type a value and press **Tab** or click another field to preview it. **Enter** submits the whole sign and may scroll to the error at the bottom if a line does not fit. During preview, a message on the plate identifies the oversized line. Widen the plate or reduce the line size to see the lettering again.
 
+## Lettering styles
+
+Open **Lettering → Lettering style** in Create Sign or Edit Sign. **Lettering depth** sets the height above the backing or the depth below its surface, in millimetres.
+
+| Style | Result |
+| --- | --- |
+| Raised | Letters project above the surface. This is the default for new signs and older saved designs. |
+| Engraved | Letters are cut into the backing. The recesses take the backing colour. |
+| Flush inlay | A single Text body fills the recesses up to the face. Assign it a different filament in your slicer. |
+| Mirrored stamp | Type normally. The raised lettering reads backwards on screen so its impression reads forwards. Mounting holes stay where you placed them. |
+
+For a flat two-colour plaque, choose **Flush inlay** with a 0.6 mm depth and no border. The pocket and letters use identical profiles for co-printing. There is no assembly gap for a removable insert. Decorative borders remain raised by the selected depth even with recessed lettering.
+
+Thickness is a minimum. Sign Maker increases it if necessary to leave 0.8 mm below the cut, measured from the magnet pocket ceiling when pockets are present. For example, a 0.6 mm recess over a pocket ending at Z = 3.2 mm requires a 4.6 mm backing. The 100 mm backing limit still applies.
+
 ## Round signs
 
-Choose **Sign** and set **Shape** to **Round**. The diameter starts at 100 mm and accepts 20 to 1,000 mm. The thickness and raised depth controls still apply. The circle has no external tabs, decorative borders or magnet pockets.
+Choose **Sign** and set **Shape** to **Round**. The diameter starts at 100 mm and accepts 20 to 1,000 mm. The thickness and lettering depth controls still apply. The circle has no external tabs, decorative borders or magnet pockets.
 
 - **Curved** places line 1 along the top arc, line 2 along the bottom arc and line 3 straight across the centre. Leave line 2 blank for just a top arc and centre message. Both arcs read left to right. Letters follow native construction arcs. Manual sizing leaves at least 1 mm between the centre lettering and each arc.
 - **Straight** fits the usual one to three lines inside the disc. Use the existing alignment and line gap controls.
@@ -101,7 +116,7 @@ The design stores settings for up to 256 signs. In designs from v0.5.3 through v
 
 The plugin sizes the inset, stroke, gap and corner radius from the shorter plate dimension. It measures the SolidCraft text outlines and fits them inside the border opening. Very small signs produce thin strokes, so check your slicer’s preview for your nozzle and print settings.
 
-This first build covers raised signs and two-colour model geometry. Flush inlay, dimension sheets, and the companion app’s slicer-specific 3MF packaging are outside this build.
+Dimension sheets and slicer-specific 3MF packaging remain outside the plugin.
 
 ## Follow text backing
 

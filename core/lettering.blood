@@ -1,0 +1,36 @@
+namespace signmaker
+
+// depth,style,requested plate,relief,magnet ceiling,measured top,measured letter bottom
+priv fn depth_report(line: str) -> str fails { std.Malformed } {
+    let a = line.split(",")
+    if a.len() != 7 { return "error,input" }
+    let cut = a[1] == "Engraved" || a[1] == "Flush inlay"
+    if !cut && a[1] != "Raised" && a[1] != "Mirrored stamp" { return "error,style" }
+    let plate = std.num.parse_f64(a[2])?
+    let depth = std.num.parse_f64(a[3])?
+    let roof = std.num.parse_f64(a[4])?
+    let top = std.num.parse_f64(a[5])?
+    let bottom = std.num.parse_f64(a[6])?
+    if !within(plate, 0.2, 100.0) || !within(depth, 0.1, 50.0) || !within(roof, 0.0, 100.0) {
+        return "error,input"
+    }
+    let recess = if cut { depth } else { 0.0 }
+    let wall = bottom - roof
+    if cut || roof > 0.0 {
+        if wall < WALL - EPS { return "error,wall" }
+        plate = plate.max(roof + WALL + recess)
+    }
+    if !within(top, 0.2, 100.0) || (top - plate).abs() > EPS || (top - bottom - recess).abs() > EPS {
+        return "error,depth"
+    }
+    return "ok,$wall"
+}
+
+test "inlays and engraving leave a roof above pockets and a floor above the bed" {
+    assert (depth_report("depth,Flush inlay,0.8,0.6,3.2,4.6,4") ?? "").starts_with("ok,")
+    assert (depth_report("depth,Engraved,0.8,1,0,1.8,0.8") ?? "").starts_with("ok,")
+    assert (depth_report("depth,Engraved,0.8,1,0,1.79,0.79") ?? "") == "error,wall"
+    assert (depth_report("depth,Flush inlay,3,1,3.2,4.99,3.99") ?? "") == "error,wall"
+    assert (depth_report("depth,Mirrored stamp,0.8,1,0,0.8,0.8") ?? "").starts_with("ok,")
+    assert (depth_report("depth,Raised,3,1,0,3,2") ?? "") == "error,depth"
+}

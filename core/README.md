@@ -19,6 +19,8 @@ The driver compares rejection fields, disabled state, pocket diameter, depth, fl
 
 ### Round signs
 
+For v0.5.12, run `python verify_round.py` after building the plugin and running `python compare.py`. It checks all four styles with automatic and manual sizes. The Blood `depth` check compares the requested depth and backing to measured horizontal faces, including the roof above a 6 × 2 mm magnet pocket in a rectangular sign. Engraved and flush styles must leave at least 0.8 mm of material. The separate `outline` check uses a radial bound that remains unchanged by the stamp reflection.
+
 For v0.5.11, `verify_round.py` runs the three-font, four-hole example with automatic fitting and with 5, 6 and 9 mm manual sizes. It reads native sketch text heights and sends each linked control point to Blood. The `outline` check measures the radial envelope, confirms that the centre line is centred, checks the gap to each arc and reports a lower bound for the distance to the hole edges. The clearance bound assumes mounted discs with holes inset 2 mm from the rim.
 
 For v0.5.9 all 2,961 Rust and Blood cases matched, including 1,035 round cases. The round tests exercise disc diameter, hole counts, compass directions, edge distances, duplicate positions, initial arc height, font caps and guide radius. The two programs use the same supplied width-to-height ratio. SolidCraft measures the selected font and the plugin reduces the height if the transformed outline extends beyond its band.

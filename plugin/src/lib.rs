@@ -92,6 +92,9 @@ enum RingSide {
     Right,
 }
 
+mod lettering;
+use lettering::Style;
+
 #[derive(Deserialize)]
 #[serde(default)]
 struct Sign {
@@ -118,6 +121,7 @@ struct Sign {
     thickness: f64,
     #[serde(rename = "j_relief", alias = "relief")]
     relief: f64,
+    lettering_style: Style,
     #[serde(rename = "e_font", alias = "font_preset")]
     font_preset: String,
     #[serde(rename = "e_font_family", alias = "h_custom_font", alias = "font")]
@@ -224,6 +228,7 @@ impl Default for Sign {
             height: 15.0,
             thickness: 0.8,
             relief: 1.0,
+            lettering_style: Style::Raised,
             font_preset: "SolidCraft Default".into(),
             font: String::new(),
             bold: false,
@@ -378,7 +383,7 @@ impl Sign {
         let hint = if pause < depth + MAGNET_WALL - 1e-8 {
             format!("Set 0 for automatic, or enter at least {:.2} mm.", depth + MAGNET_WALL)
         } else {
-            let plate = sign.thickness.max(pause + MAGNET_WALL);
+            let plate = sign.thickness.max(pause + MAGNET_WALL + sign.cut_depth());
             format!("Pocket ceiling Z {pause:.2} mm · Finished backing {plate:.2} mm")
         };
         let (_, clearance) = sign.border.layout();
@@ -401,6 +406,18 @@ impl Sign {
 
 const MAGNET_WALL: f64 = 0.8;
 const MAX_MAGNET_POCKETS: usize = 32;
+
+fn backing_height(requested: f64, ceiling: f64, cut: f64) -> Result<f64, PluginError> {
+    let height = if cut > 0.0 || ceiling > 0.0 {
+        requested.max(ceiling + MAGNET_WALL + cut)
+    } else {
+        requested
+    };
+    if height > 100.0 {
+        return Err(invalid("j_relief", "Reduce lettering depth or magnet pause height to keep the backing within 100 mm."));
+    }
+    Ok(height)
+}
 
 fn timeline() -> Result<Vec<u64>, PluginError> {
     let document = run("document.inspect", json!({"timeline": "summary", "bodies": false}))?;
@@ -442,7 +459,7 @@ fn save_sign(mut settings: Value, editing: bool) -> Result<Value, PluginError> {
         .map_err(|error| invalid("inputs", error.to_string()))?;
     let preview = run("plugin.preview", json!({}))?["preview"] == true;
     if preview && !editing {
-        return sign.create();
+        return sign.create_with_style();
     }
     let mut previous = timeline()?;
     let mut signs = Signs::load()?;
@@ -451,7 +468,7 @@ fn save_sign(mut settings: Value, editing: bool) -> Result<Value, PluginError> {
         sign.edit_preview = preview;
     }
 
-    let mut result = sign.create()?;
+    let mut result = sign.create_with_style()?;
     if !preview {
         let current = timeline()?;
         let features = current.strip_prefix(previous.as_slice())
@@ -479,7 +496,7 @@ impl Sign {
         if self.edit_preview { "Sign preview plate" } else { "Plate" }
     }
 
-    fn create(mut self) -> Result<Value, PluginError> {
+    fn create(&mut self) -> Result<Value, PluginError> {
         if self.sign_type != SignType::Sign {
             self.backing = Backing::Rectangle;
             self.border = Border::None;
@@ -500,6 +517,7 @@ impl Sign {
                 ));
             }
         }
+        self.thickness = backing_height(self.thickness, 0.0, self.cut_depth())?;
         let wording = self.wording.trim();
         if !self.auto_fit {
             for (i, line) in [wording, self.d_line_2.trim(), self.d_line_3.trim()].iter().enumerate() {
@@ -606,7 +624,7 @@ impl Sign {
         ];
         let magnets = self.magnet_pockets(&holes, radius)?;
         if let Some(pockets) = &magnets {
-            self.thickness = self.thickness.max(pockets.pause_height + MAGNET_WALL);
+            self.thickness = backing_height(self.thickness, pockets.pause_height, self.cut_depth())?;
         }
         let plate_bodies = if external && self.screw_hole_count > 0 {
             use clipper2_rust::PointD;
@@ -646,7 +664,13 @@ impl Sign {
 
         // Draw the frame first so each dash doesn't trigger another font evaluation.
         // Text fitting measures only the points belonging to each text link.
-        let sketch = start_sketch(self.thickness)?;
+        let mut sketch = self.letter_sketch()?;
+        // Reserve the same physical space for asymmetric holes on the reversed plane.
+        let local_center = if self.lettering_style == Style::Stamp {
+            [-text_center[0], text_center[1]]
+        } else {
+            text_center
+        };
         for &(outer, inner) in rings {
             let radius = shorter
                 * match self.border {
@@ -663,10 +687,19 @@ impl Sign {
             (0, 0)
         };
         let border_pieces = rings.len() + segments;
-        if let Err(error) = self.fitted_text(&sketch, wording, font, available, text_center) {
+        let mut accent_bodies = Vec::new();
+        if self.lettering_style.cuts() && border_pieces > 0 {
+            accent_bodies = extrude(&sketch, json!({
+                "distance": self.relief, "touching": "one_body",
+                "body_name": if self.edit_preview { "Sign preview border" } else { "Border" }
+            }))?;
+            sketch = self.letter_sketch()?;
+        }
+        if let Err(error) = self.fitted_text(&sketch, wording, font, available, local_center) {
             return self.fit_warning(error, preview, &plate_bodies, available, text_center);
         }
-        let accent_bodies = extrude_text(&sketch, self.relief, self.edit_preview)?;
+        run("sketch.finish", json!({}))?;
+        accent_bodies.extend(self.form_letters(&sketch, &plate_bodies)?);
         let mut result = json!({
             "wording": full_text, "border_rings": rings.len() + modern_rings,
             "border_pieces": border_pieces, "screw_holes": self.screw_hole_count
@@ -686,7 +719,6 @@ impl Sign {
             result["magnet_pockets"] = json!(pockets.centers.len());
             result["magnet_centers_mm"] = json!(pockets.centers);
             result["slicer_pause_height_mm"] = json!(pockets.pause_height);
-            result["plate_thickness_mm"] = json!(self.thickness);
         }
         if preview {
             return preview_result(&full_text, "Rectangle", &plate_bodies, &accent_bodies,
@@ -696,10 +728,7 @@ impl Sign {
             "appearance.assign",
             json!({"bodies": plate_bodies, "color": plate_color}),
         )?;
-        run(
-            "appearance.assign",
-            json!({"bodies": accent_bodies, "color": accent_color}),
-        )?;
+        lettering::colour(&accent_bodies, accent_color)?;
         Ok(result)
     }
 
@@ -1048,7 +1077,7 @@ impl Sign {
                 "Increase plate dimensions or reduce outline/bridge width",
             ));
         }
-        let sketch = start_sketch(self.thickness)?;
+        let sketch = self.letter_sketch()?;
         let links = match self.fitted_text(&sketch, wording, font, available, [0.0; 2]) {
             Ok(links) => links,
             Err(error) => return self.fit_warning(error, preview, &[], available, [0.0; 2]),
@@ -1071,7 +1100,14 @@ impl Sign {
             outline(quality)
         }).map_err(|e| invalid("h_backing", e))?;
         let directions = self.hole_directions()?;
-        let accent_bodies = extrude_text(&sketch, self.relief, self.edit_preview)?;
+        run("sketch.finish", json!({}))?;
+        let mut paths = paths;
+        if self.lettering_style == Style::Stamp {
+            for path in &mut paths {
+                for point in path.iter_mut() { point.x = -point.x; }
+                path.reverse();
+            }
+        }
         let paths = if quality == Quality::Standard && preview && directions.is_empty() {
             // Simplify the viewport outline while keeping the linked text exact.
             let tolerance = (self.outline_width * 0.12).min(0.20);
@@ -1092,6 +1128,7 @@ impl Sign {
         } else {
             self.mounted_backing(paths, &directions, quality)?
         };
+        let accent_bodies = self.form_letters(&sketch, &plate_bodies)?;
         let backing_pieces = plate_bodies.len();
         if preview {
             return preview_result(wording, "Contour", &plate_bodies, &accent_bodies,
@@ -1102,7 +1139,7 @@ impl Sign {
                 }));
         }
         run("appearance.assign", json!({"bodies":plate_bodies,"color":plate_color}))?;
-        run("appearance.assign", json!({"bodies":accent_bodies,"color":accent_color}))?;
+        lettering::colour(&accent_bodies, accent_color)?;
         Ok(json!({
             "wording":wording, "backing":"Contour", "backing_pieces":backing_pieces,
             "contour_quality":quality, "spline_count":splines, "outline_vertices":vertex_count,
@@ -1170,11 +1207,11 @@ fn preview_result(
     accent_color: &str,
     mut result: Value,
 ) -> Result<Value, PluginError> {
-    if plate.is_empty() || accent.is_empty() {
+    if plate.is_empty() {
         return Err(invalid("preview", "No preview bodies were created"));
     }
     run("appearance.assign", json!({"bodies":plate,"color":plate_color}))?;
-    run("appearance.assign", json!({"bodies":accent,"color":accent_color}))?;
+    lettering::colour(accent, accent_color)?;
     run("view.fit", json!({}))?;
     result["wording"] = json!(wording);
     result["backing"] = json!(backing);
