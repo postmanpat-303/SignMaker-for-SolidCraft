@@ -4,10 +4,10 @@ A native desktop plugin based on [SignMaker for SolidCraft](https://github.com/p
 
 ## Install and use
 
-Sign Maker v0.5.8 requires SolidCraft 0.74.0 or newer for single-body extrusion.
+Sign Maker v0.5.9 requires SolidCraft 0.74.0 or newer for single-body extrusion.
 
-1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.8.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
-2. Click **Create Sign** on the Model ribbon. Choose **Sign type** under **Backing & style**. With **Sign**, choose **Rectangle** or **Follow text**.
+1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.9.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
+2. Click **Create Sign** on the Model ribbon. Choose **Sign type** under **Backing & style**. With **Sign**, choose **Rectangle**, **Round** or **Follow text**.
 3. Set the plate size under **Dimensions & mounting**. For signs with fasteners, set **Screw holes** to 1–4, enter the finished hole diameter, and choose a position for each hole. For **Rectangle**, choose **Inside plate** or **Outside on mounting tabs**. **Follow text** puts holes on tabs attached to the outline. Inside holes reserve space for the lettering. External tabs extend the finished dimensions beyond the backing and join it through rounded shoulders.
 4. Enter your wording under **Lettering** and pick a font. Open **Colours** to set the backing and text colours. Check the preview and click **Create Sign**.
 
@@ -21,17 +21,29 @@ Very long or detailed lettering can exceed SolidCraft’s 1 MiB sketch report li
 
 | Type | Starting plate (width × height × thickness) | Controls |
 | --- | --- | --- |
-| Sign | 63 × 15 × 0.8 mm | Rectangle with borders and optional magnets, or Follow text. Both support mounting holes. |
+| Sign | 63 × 15 × 0.8 mm | Rectangle with borders and optional magnets, Round or Follow text. All three support mounting holes. |
 | Keyring | 55 × 20 × 3 mm | Choose Left or Right and a 3–8 mm ring hole. The default is 5 mm on the left. |
 | Garden marker | 80 × 26 × 3 mm | Set stake length (30–200 mm) and width (6–24 mm). The default 90 × 10 mm stake gives 116 mm overall height. |
 
-The default relief adds 1 mm to each backing. Changing type updates untouched dimensions. Check any sizes you entered manually as the dialog keeps custom values. Older designs default to Sign. Edit Sign can change the type of the latest editable sign.
+The default relief adds 1 mm to each backing. Changing type updates untouched dimensions. Check any sizes you entered manually as the dialog keeps custom values. Older designs default to Sign. Edit Sign can change the type of a selected sign.
 
 **Keyring.** The plate has 3 mm corner radii. The hole has a 2 mm outer wall and the lettering stays at least 1.5 mm clear of its inner edge. Height must accommodate the diameter plus 4 mm. Width needs the diameter plus 10.5 mm to leave a 5 mm text area. Check your split ring against the wall and backing thickness.
 
 **Garden marker.** Height refers to the label only. The centred stake and label form one plate with sloping shoulders and a 1 mm flat tip. Make the label at least 8 mm wider than the stake. The lettering stays on the label. Try a plant name on line 1 and variety on line 2.
 
 Extra font selectors appear after entering the corresponding line. Line spacing appears when a second or third line is in use. Embedded magnets and Colours start folded. A font needs an installed bold face for Bold.
+
+## Round signs
+
+Choose **Sign** and set **Shape** to **Round**. The diameter starts at 100 mm and accepts 20 to 1,000 mm. The thickness and raised depth controls still apply. The circle has no external tabs, decorative borders or magnet pockets.
+
+- **Curved** places line 1 along the top arc, line 2 along the bottom arc and line 3 straight across the centre. Leave line 2 blank for just a top arc and centre message. Both arcs read left to right. Letters follow native construction arcs. The font height limits each line independently.
+- **Straight** fits the usual one to three lines inside the disc. Use the existing alignment and line gap controls.
+- **Screw holes** accepts up to four distinct compass positions. Each hole has 2 mm of material to the rim. The lettering stays at least 1.5 mm inside the innermost hole edge. If a pair of holes leaves less than 1.5 mm between them or the usable radius drops below 6 mm, choose smaller holes or a larger disc.
+
+For a café sign try a 110 mm disc with 5 mm left and right holes, Georgia on the two arcs and Arial Black on the centre line. Check small features in your slicer. For bold lettering, select an installed font with a bold face. SolidCraft’s built-in font only supplies regular weight.
+
+For programmatic edits, pass `h_backing="Round"` together with `round_diameter` or `round_layout` so SolidCraft includes these conditional fields.
 
 ## Fit up to three lines
 

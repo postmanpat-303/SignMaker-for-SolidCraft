@@ -1,0 +1,52 @@
+namespace signmaker
+
+// All dimensions are millimetres. Compute the usable disc from the
+// innermost screw edge, independent of how the CAD paths are generated.
+priv fn disc_layout(d: f64, bore: f64, aspect: f64, centre: bool, cap: f64, directions: Vec<Point>) -> Vec<f64> {
+    if !within(d, 20.0, 1000.0) || directions.len() > 4 { return [] }
+    let rim = d * 0.5 - 2.0
+    let safe = rim
+    let holes: Vec<Point> = []
+    for dir in directions {
+        if !within(bore, 1.0, 50.0) { return [] }
+        let pitch = rim - bore * 0.5
+        safe = pitch - bore * 0.5 - 1.5
+        let norm = dir.x.hypot(dir.y)
+        if safe < 6.0 || norm == 0.0 { return [] }
+        let p = Point { x: dir.x / norm * pitch, y: dir.y / norm * pitch }
+        if !clear_of_holes(p, holes, bore + 1.5) { return [] }
+        holes.push(p)
+    }
+    let guide = safe * 0.76
+    let length = guide * (if centre { 2.0 } else { 2.55 })
+    let height = (safe * 0.33).min(length / aspect)
+    if cap > 0.0 { height = height.min(cap) }
+    let result: Vec<f64> = [safe, guide, height]
+    for hole in holes {
+        result.push(hole.x)
+        result.push(hole.y)
+    }
+    return result
+}
+
+priv fn disc_report(line: str) -> str fails { std.Malformed } {
+    let a = line.split(",")
+    if a.len() < 6 || a.len() % 2 != 0 { return "error,input" }
+    let dirs: Vec<Point> = []
+    for i in 0..((a.len() - 6) / 2) {
+        dirs.push(Point { x: std.num.parse_f64(a[6 + 2 * i])?, y: std.num.parse_f64(a[7 + 2 * i])? })
+    }
+    let values = disc_layout(std.num.parse_f64(a[1])?, std.num.parse_f64(a[2])?, std.num.parse_f64(a[3])?, a[4] == "1", std.num.parse_f64(a[5])?, dirs)
+    if values.is_empty() { return "error,input" }
+    let out = "ok"
+    for value in values { out.push(",$value") }
+    return out
+}
+
+test "round sign clearance at the exact limit" {
+    let north = Point { x: 0.0, y: 1.0 }
+    let fit = disc_layout(29.0, 5.0, 4.0, true, 1.0, [north])
+    assert fit.len() == 5 && fit[0] == 6.0 && fit[2] == 1.0 && fit[4] == 10.0
+    assert disc_layout(28.99, 5.0, 4.0, true, 1.0, [north]).is_empty()
+    assert disc_layout(100.0, 5.0, 4.0, false, 0.0, [north, north]).is_empty()
+}

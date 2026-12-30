@@ -125,6 +125,33 @@ def equal(a, b):
                     for i, j in zip(x[1:], y[1:])))
 
 
+def round_cases():
+    rng = random.Random(590)
+    directions = [(1,0), (1,1), (0,1), (-1,1), (-1,0), (-1,-1), (0,-1), (1,-1)]
+    for d in [19.99, 20, 28.99, 29, 100, 1000, 1000.01]:
+        for bore in [0.99, 1, 5, 50, 50.01]:
+            yield ("disc", d, bore, 4, 1, 0, 0, 1)
+    for _ in range(1000):
+        points = rng.choices(directions, k=rng.randrange(6))
+        yield ("disc", rng.uniform(20, 240), rng.uniform(1, 35), rng.uniform(0.25, 45),
+               rng.randrange(2), rng.choice([0, 6, 12]), *(v for p in points for v in p))
+
+
+def check_round(row, result):
+    if not result.startswith("ok,"):
+        return
+    _, d, bore, aspect, centre, cap, *directions = row
+    safe, guide, height, *xy = map(float, result.split(",")[1:])
+    assert len(xy) == len(directions) <= 8 and safe >= 6
+    assert height*aspect <= guide*(2 if centre else 2.55) + 1e-8
+    assert 0 < height <= (cap or d)
+    points = list(zip(xy[::2],xy[1::2]))
+    for i,(x,y) in enumerate(points):
+        assert d/2 - math.hypot(x,y) - bore/2 >= 2-1e-8
+        assert math.hypot(x,y) - safe - bore/2 >= 1.5-1e-8
+        assert all(math.dist((x,y),p) >= bore+1.5-1e-8 for p in points[:i])
+
+
 def main():
     BUILD.mkdir(exist_ok=True)
     rust, blood = (BUILD / (name + EXT) for name in ("reference", "core"))
@@ -134,6 +161,8 @@ def main():
     rows = list(cases())
     magnets = len(rows)
     rows.extend(preset_cases())
+    presets = len(rows)-magnets
+    rows.extend(round_cases())
     data = "".join(",".join(map(str, row)) + "\n" for row in rows)
 
     def run(program):
@@ -146,7 +175,9 @@ def main():
             errors += 1
             if errors <= 5:
                 print("Unexpected:", row, a, b)
-        if row[0] in ("keyring", "marker"):
+        if row[0] == "disc":
+            check_round(row, b)
+        elif row[0] in ("keyring", "marker"):
             check_preset(row, b)
         elif b.startswith("ok,"):
             diameter, depth, floor, pause, backing, *coords = map(float, b.split(",")[1:])
@@ -162,7 +193,7 @@ def main():
                            for u,v in zip(row[9::2],row[10::2]))
             if row[:4] == (12, 24, 2, 1):
                 assert points == [(0, 0)]
-    print(f"{magnets} magnet and {len(rows)-magnets} preset cases: "
+    print(f"{magnets} magnet, {presets} preset and {len(rows)-magnets-presets} round cases: "
           f"{len(rows)-errors} matches, {errors} unexpected")
     return int(errors != 0)
 

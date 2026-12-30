@@ -159,6 +159,88 @@ def check_edit_selection(cli, directory, invocation):
     print("Passed live Edit Sign preview, stored width, colour bodies and committed names")
 
 
+def check_round_signs(cli, directory, invocation):
+    base = dict(h_backing="Round", round_diameter=110, c_plate_thickness=3,
+                c_screw_hole_diameter=5, c_screw_hole_count=4, c_screw_hole_1="top-left",
+                c_screw_hole_2="top-right", c_screw_hole_3="bottom-left", c_screw_hole_4="bottom-right",
+                d_wording="Fête & Co. 88", d_line_2="Gjøvik • ÅØ", d_line_3="B8 & Q",
+                e_font_family="Georgia", e_font_2="Arial Black", e_font_3="Times New Roman")
+    for params, preview in [
+        (base, False),
+        (dict(h_backing="Round", round_diameter=70, d_wording="WAVE 88",
+              d_line_2="pgy & j", e_font_family="Arial", f_bold=True, c_screw_hole_count=2, c_screw_hole_diameter=4), True),
+        (dict(h_backing="Round", round_layout="Straight", round_diameter=60,
+              d_wording="A & B", d_line_2="Q8", c_screw_hole_count=1, c_screw_hole_diameter=3), False),
+        (dict(h_backing="Round", round_diameter=42, d_wording="B8", g_font_height=3), False),
+    ]:
+        r, m, drilling, doc, geometry = cli_steps(cli, directory, [
+            step("plugin.run", **invocation, params=params, preview=preview),
+            step("inspect.measure"), step("inspect.holes"),
+            step("document.inspect", timeline="summary", bodies=False),
+            step("sketch.inspect", sketch=3)])
+        result = r["result"]
+        check_raised_text(m, doc)
+        assert len(m["bodies"]) == 2 and all(b["closed"] for b in m["bodies"])
+        plate = next(b for b in m["bodies"] if b["name"] == "Plate")
+        radius, hole = params["round_diameter"]/2, params.get("c_screw_hole_diameter", 0)/2
+        count = params.get("c_screw_hole_count", 0)
+        expected = math.pi * (radius**2-count*hole**2) * params.get("c_plate_thickness", 0.8)
+        assert math.isclose(plate["volume_mm3"], expected, rel_tol=1e-6)
+        holes = [h for h in drilling["holes"] if h["body"] == "Plate"]
+        assert len(holes) == count and all(h["through"] for h in holes)
+        for h in holes:
+            xy = h["center"][:2]
+            assert math.isclose(h["diameter"], hole*2)
+            assert math.isclose(math.hypot(*xy) + hole, radius-2, abs_tol=1e-6)  # inspect.holes rounds to six decimals
+            assert any(math.dist(xy, c) < 1e-6 for c in result["hole_centers_mm"])
+        points = {}
+        for point in geometry["points"]:
+            if point.get("link"):
+                xy = point["at"]
+                points.setdefault(point["link"], []).append(xy)
+                assert math.hypot(*xy) <= radius-2+1e-6
+                assert all(math.dist(xy, h["center"][:2]) >= hole+1.5-1e-6 for h in holes)
+        assert points
+        guides = [c for c in geometry["curves"] if c.get("construction") and c["type"] == "arc"]
+        curved = params.get("round_layout") != "Straight"
+        assert len(guides) == (1 + bool(params.get("d_line_2")) if curved else 0)
+        if curved:
+            top = points["j1"]
+            assert min(y for x,y in top) >= 0.5-1e-6
+            assert top[0][0] < top[-1][0], "Upper line reversed"
+            if params.get("d_line_2"):
+                lower = points["j2"]
+                assert max(y for x,y in lower) <= -0.5+1e-6 and lower[0][0] < lower[-1][0]
+            if params.get("d_line_3"):
+                mid = points["j3"]
+                assert min(y for x,y in top)-max(y for x,y in mid) >= 1-1e-6
+                assert min(y for x,y in mid)-max(y for x,y in lower) >= 1-1e-6
+        print(f"Passed round sign {radius*2} mm, {count} through holes, {len(guides)} arcs, preview={preview}")
+
+
+    first = step("plugin.run", **invocation, params=dict(h_backing="Round", round_diameter=75,
+                 d_wording="TOP", d_line_2="BASE", c_screw_hole_count=2))
+    original, = cli_steps(cli, directory, [first])
+    edit = dict(invocation, entry="edit-sign")
+    selection = dict(sign_id=original["result"]["sign_id"], round_diameter=90)
+    change = step("plugin.run", **edit, params=dict(selection, h_backing="Round", d_line_3="88"))
+    _, updated, model = cli_steps(cli, directory, [first, change, step("inspect.measure")])
+    assert updated["result"]["wording"] == "TOP\nBASE\n88"
+    assert updated["result"]["diameter_mm"] == 90 and model["body_count"] == 2
+    for commands, reason in [
+        ([first, step("plugin.run", **edit, params=selection)], "h_backing"),
+        ([step("plugin.run", **invocation, params=dict(h_backing="Round", c_screw_hole_count=2,
+               c_screw_hole_2="left"))], "distinct mounting"),
+        ([step("plugin.run", **invocation, params=dict(h_backing="Round", round_diameter=22,
+               c_screw_hole_count=1, c_screw_hole_diameter=10))], "distinct mounting"),
+    ]:
+        script = directory / "invalid-round.json"
+        script.write_text(json.dumps(commands))
+        rejected = subprocess.run([cli, "run", str(script), "--results"], capture_output=True, text=True)
+        assert rejected.returncode and reason in rejected.stderr, rejected.stderr
+    print("Passed round edits, missing shape, duplicate and oversized hole checks")
+
+
 def check(cli, archive):
     styles = {
         "None": (0, 0), "Single Line": (1, 1), "Double Line": (2, 2),
@@ -192,7 +274,7 @@ def check(cli, archive):
     assert schema["x-solidcraft-sections"] == "collapsible"
     assert [(field["x-solidcraft-section"], field["x-solidcraft-section-open"])
             for field in declared["$defs"].values() if "x-solidcraft-section" in field] == [
-                ("Backing & style", True), ("Dimensions & mounting", True),
+                ("Backing & style", True), ("Dimensions & mounting", True), ("Dimensions & mounting", True),
                 ("Embedded magnets", False), ("Lettering", True), ("Colours", False)]
     assert keys[:6] == ["sign_type", "h_backing", "i_border", "h_outline_width", "h_join_backing", "h_bridge_width"]
     quality = declared["$defs"]["h_contour_quality"]
@@ -211,6 +293,8 @@ def check(cli, archive):
         permissions = installer["permissions"]
         assert not permissions["command_groups"] and not permissions["files"], permissions
         inspected, = cli_steps(cli, directory, [step("plugin.inspect", path=str(PACKAGE))])
+        check_round_signs(cli, directory, dict(path=str(PACKAGE), approval=inspected["approval"],
+                                               entry="create-sign"))
         check_edit_selection(cli, directory, dict(path=str(PACKAGE), approval=inspected["approval"],
                                                   entry="create-sign"))
         check_presets(cli, directory, dict(path=str(PACKAGE), approval=inspected["approval"],

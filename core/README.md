@@ -1,6 +1,6 @@
 # SignMaker Core
 
-Experimental Blood calculator for rectangular sign magnets, keyring holes and labels, and plant marker stakes. The SolidCraft plugin still runs entirely in Rust and WebAssembly. Installing the plugin requires none of these developer tools.
+Experimental Blood calculator for rectangular sign magnets, keyring holes and labels, plant marker stakes and round sign layouts. The SolidCraft plugin still runs entirely in Rust and WebAssembly. Installing the plugin requires none of these developer tools.
 
 ## Run the comparison
 
@@ -16,6 +16,12 @@ python compare.py
 The Python driver builds the CLI and a temporary Rust program under ignored `build/`. It extracts the dimension checks, pocket functions, constants and backing adjustment from [the plugin](../plugin/src/lib.rs) into a minimal harness. If function boundaries change, review the extraction markers. No plugin files are modified.
 
 The driver compares rejection fields, disabled state, pocket diameter, depth, floor, ceiling, backing thickness and every ordered centre coordinate within 0.00000001 mm. It feeds both programs the same precomputed screw centres. For keyrings and markers the harness imports [the Rust placement module](../plugin/src/presets.rs) directly and compares all six output dimensions. The checks cover label bounds and margins but leave screw placement, glyphs, borders, CAD solids, the dialog and printing to other tests.
+
+### Round signs
+
+For v0.5.9 all 2,961 Rust and Blood cases matched, including 1,035 round cases. The round tests exercise disc diameter, hole counts, compass directions, edge distances, duplicate positions, initial arc height, font caps and guide radius. The two programs use the same supplied width-to-height ratio. SolidCraft measures the selected font and the plugin reduces the height if the transformed outline extends beyond its band.
+
+After `python compare.py`, run `python verify_round.py` with the built plugin and SolidCraft CLI available. This compares the measured centres of four through holes and both native construction arcs against Blood. It checks all linked outline points against the radius calculated by Blood. The 110 mm example used a 35.34 mm guide radius and a 46.5 mm safe radius.
 
 ### Results for plugin 0.5.7
 

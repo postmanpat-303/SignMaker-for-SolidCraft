@@ -2,6 +2,8 @@
 use std::io::{self, BufRead};
 #[path = "../../plugin/src/presets.rs"]
 mod presets;
+#[path = "../../plugin/src/round_layout.rs"]
+mod round_layout;
 type PluginError = String;
 fn invalid(field: &str, _: impl Into<String>) -> PluginError { field.to_owned() }
 
@@ -24,6 +26,13 @@ impl Sign {
 fn evaluate(line: &str) -> Result<String, PluginError> {
     let a: Vec<_> = line.split(',').collect();
     let number = |i: usize| a[i].parse::<f64>().unwrap();
+    if a[0] == "disc" {
+        let dirs: Vec<_> = (6..a.len()).step_by(2).map(|i| [number(i),number(i+1)]).collect();
+        let p = round_layout::plan(number(1),number(2),&dirs).ok_or("input")?;
+        let mut out = format!("ok,{},{},{}",p.safe,p.guide,p.height(number(3),a[4]=="1",number(5)));
+        for [x,y] in p.holes {out.push_str(&format!(",{x},{y}"));}
+        return Ok(out);
+    }
     if matches!(a[0], "keyring" | "marker") {
         let result = if a[0] == "keyring" {
             presets::keyring(number(1), number(2), number(3), a[4] == "right")

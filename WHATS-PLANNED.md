@@ -2,6 +2,10 @@
 
 [Back to Sign Maker](README.md) · [Using the presets](plugin/README.md#sign-types)
 
+## Local v0.5.9 preview
+
+Round signs support upper and lower arcs, a centre line, straight lettering and up to four internal mounting holes. Choose Round under Shape in the existing sign dialog.
+
 ## Available in v0.5.7
 
 **Sign** keeps the original Rectangle and Follow text workflow. **Keyring** makes a rounded tag with a left or right hole. **Garden marker** adds a tapered stake to the label. All three share the same lettering, colours, preview and Edit Sign commands.
@@ -27,8 +31,7 @@ These are working priorities. Versions and scope may change after print tests an
 | Candidate | First useful version | What to check |
 | --- | --- | --- |
 | Future · Lettering | Engraved text, mirrored stamps for clay, then flush or removable inlays | Keep raised borders independent of cuts. Check pocket roofs, readable mirrored impressions and fit coupons. |
-| v0.5.9 · Batch labels | Paste one label per line for drawer organisers, filament bins or magnetic word tiles | Preview the footprint and count. Start with a small limit and edit a batch as one unit. |
-| v0.6.0 · Round signs | Circular badges, coasters and curved lettering along an arc | Keep text clear of the rim, holes and neighbouring letters. |
+| Future · Batch labels | Paste one label per line for drawer organisers, filament bins or magnetic word tiles | Preview the footprint and count. Start with a small limit and edit a batch as one unit. |
 | v0.7.0 · Replaceable signs | Slide-in inserts for door plaques and freestanding desk nameplates | Print a short rail sample before choosing the default clearance. |
 
 ## Other ideas to explore

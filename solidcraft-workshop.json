@@ -3,7 +3,7 @@
   "id": "sign-maker",
   "name": "Sign Maker",
   "kind": "plugin",
-  "version": "0.5.8",
+  "version": "0.5.9",
   "licence": "MIT",
   "min_app_version": "0.74.0",
   "summary": "Make signs, keyrings and garden markers with fitted lettering, smooth contours, mounting tabs and magnet pockets.",
@@ -28,7 +28,7 @@
   ],
   "files": [
     {
-      "asset": "sign-maker-0.5.8.zip",
+      "asset": "sign-maker-0.5.9.zip",
       "role": "package"
     },
     {

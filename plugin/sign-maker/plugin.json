@@ -1,7 +1,7 @@
 {
   "id": "sign-maker",
   "name": "Sign Maker",
-  "version": "0.5.8",
+  "version": "0.5.9",
   "description": "Make editable two-colour signs, keyrings and garden markers with fitted lettering. By Del (postmanpat).",
   "capabilities": [
     "commands@0.2",
@@ -31,7 +31,8 @@
       "timeline.delete",
       "storage.get",
       "storage.set",
-      "component.list"
+      "component.list",
+      "sketch.arc.three_point"
     ],
     "entries": [
       {
@@ -61,6 +62,12 @@
             },
             "h_contour_quality": {
               "$ref": "#/$defs/h_contour_quality"
+            },
+            "round_layout": {
+              "$ref": "#/$defs/round_layout"
+            },
+            "round_diameter": {
+              "$ref": "#/$defs/round_diameter"
             },
             "b_plate_width": {
               "$ref": "#/$defs/b_plate_width"
@@ -323,22 +330,76 @@
                 ]
               }
             },
+            "round_layout": {
+              "$ref": "#/$defs/round_layout",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "not": {
+                      "field": "sign_id",
+                      "eq": ""
+                    }
+                  },
+                  {
+                    "field": "h_backing",
+                    "eq": "Round"
+                  }
+                ]
+              }
+            },
+            "round_diameter": {
+              "$ref": "#/$defs/round_diameter",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "not": {
+                      "field": "sign_id",
+                      "eq": ""
+                    }
+                  },
+                  {
+                    "field": "h_backing",
+                    "eq": "Round"
+                  }
+                ]
+              }
+            },
             "b_plate_width": {
               "$ref": "#/$defs/b_plate_width",
               "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "sign_id",
-                  "eq": ""
-                }
+                "all": [
+                  {
+                    "not": {
+                      "field": "sign_id",
+                      "eq": ""
+                    }
+                  },
+                  {
+                    "not": {
+                      "field": "h_backing",
+                      "eq": "Round"
+                    }
+                  }
+                ]
               }
             },
             "a_plate_height": {
               "$ref": "#/$defs/a_plate_height",
               "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "sign_id",
-                  "eq": ""
-                }
+                "all": [
+                  {
+                    "not": {
+                      "field": "sign_id",
+                      "eq": ""
+                    }
+                  },
+                  {
+                    "not": {
+                      "field": "h_backing",
+                      "eq": "Round"
+                    }
+                  }
+                ]
               }
             },
             "c_plate_thickness": {
@@ -903,10 +964,20 @@
             "d_alignment": {
               "$ref": "#/$defs/d_alignment",
               "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "sign_id",
-                  "eq": ""
-                }
+                "all": [
+                  {
+                    "not": {
+                      "field": "sign_id",
+                      "eq": ""
+                    }
+                  },
+                  {
+                    "not": {
+                      "field": "round_layout",
+                      "eq": "Curved"
+                    }
+                  }
+                ]
               }
             },
             "d_spacing": {
@@ -920,18 +991,28 @@
                     }
                   },
                   {
-                    "any": [
+                    "all": [
                       {
                         "not": {
-                          "field": "d_line_2",
-                          "eq": ""
+                          "field": "round_layout",
+                          "eq": "Curved"
                         }
                       },
                       {
-                        "not": {
-                          "field": "d_line_3",
-                          "eq": ""
-                        }
+                        "any": [
+                          {
+                            "not": {
+                              "field": "d_line_2",
+                              "eq": ""
+                            }
+                          },
+                          {
+                            "not": {
+                              "field": "d_line_3",
+                              "eq": ""
+                            }
+                          }
+                        ]
                       }
                     ]
                   }
@@ -1067,6 +1148,14 @@
           "type": "object",
           "x-solidcraft-submit-label": "Apply Changes",
           "properties": {
+            "sign_id": {
+              "type": "string",
+              "title": "Saved sign ID",
+              "description": "Identifies the sign whose settings are open.",
+              "x-solidcraft-enabled-when": {
+                "any": []
+              }
+            },
             "sign_type": {
               "$ref": "#/$defs/sign_type"
             },
@@ -1087,6 +1176,12 @@
             },
             "h_contour_quality": {
               "$ref": "#/$defs/h_contour_quality"
+            },
+            "round_layout": {
+              "$ref": "#/$defs/round_layout"
+            },
+            "round_diameter": {
+              "$ref": "#/$defs/round_diameter"
             },
             "b_plate_width": {
               "$ref": "#/$defs/b_plate_width"
@@ -1189,14 +1284,6 @@
             },
             "n_accent_hex": {
               "$ref": "#/$defs/n_accent_hex"
-            },
-            "sign_id": {
-              "type": "string",
-              "title": "Saved sign ID",
-              "description": "Identifies the sign whose settings are open.",
-              "x-solidcraft-enabled-when": {
-                "any": []
-              }
             }
           },
           "x-solidcraft-field-order": "declared",
@@ -1245,6 +1332,10 @@
         {
           "const": "Contour",
           "title": "Follow text"
+        },
+        {
+          "const": "Round",
+          "title": "Round"
         }
       ],
       "x-solidcraft-visible-when": {
@@ -1401,6 +1492,34 @@
         "eq": "Contour"
       }
     },
+    "round_layout": {
+      "type": "string",
+      "title": "Lettering layout",
+      "enum": [
+        "Curved",
+        "Straight"
+      ],
+      "default": "Curved",
+      "x-solidcraft-visible-when": {
+        "field": "h_backing",
+        "eq": "Round"
+      },
+      "description": "Curved puts line 1 on the upper arc, line 2 on the lower arc and line 3 in the centre."
+    },
+    "round_diameter": {
+      "type": "number",
+      "title": "Diameter",
+      "unit": "mm",
+      "minimum": 20,
+      "maximum": 1000,
+      "default": 100,
+      "x-solidcraft-visible-when": {
+        "field": "h_backing",
+        "eq": "Round"
+      },
+      "x-solidcraft-section": "Dimensions & mounting",
+      "x-solidcraft-section-open": true
+    },
     "b_plate_width": {
       "type": "number",
       "title": "Width",
@@ -1408,8 +1527,6 @@
       "minimum": 5,
       "maximum": 1000,
       "unit": "mm",
-      "x-solidcraft-section": "Dimensions & mounting",
-      "x-solidcraft-section-open": true,
       "x-solidcraft-defaults": [
         {
           "when": {
@@ -1432,7 +1549,15 @@
           },
           "value": 80
         }
-      ]
+      ],
+      "x-solidcraft-visible-when": {
+        "not": {
+          "field": "h_backing",
+          "eq": "Round"
+        }
+      },
+      "x-solidcraft-section": "Dimensions & mounting",
+      "x-solidcraft-section-open": true
     },
     "a_plate_height": {
       "type": "number",
@@ -1464,7 +1589,13 @@
           "value": 26
         }
       ],
-      "description": "Height of the lettering plate, excluding any stake."
+      "description": "Height of the lettering plate, excluding any stake.",
+      "x-solidcraft-visible-when": {
+        "not": {
+          "field": "h_backing",
+          "eq": "Round"
+        }
+      }
     },
     "c_plate_thickness": {
       "type": "number",
@@ -2073,7 +2204,8 @@
           },
           "value": "Basil"
         }
-      ]
+      ],
+      "description": "On curved signs, use line 1 for the top arc, line 2 for the bottom arc and line 3 for the centre."
     },
     "e_font_family": {
       "type": "string",
@@ -2085,7 +2217,8 @@
     "d_line_2": {
       "type": "string",
       "title": "Line 2 (optional)",
-      "default": ""
+      "default": "",
+      "description": "Lower arc on curved signs."
     },
     "e_font_2": {
       "type": "string",
@@ -2103,7 +2236,8 @@
     "d_line_3": {
       "type": "string",
       "title": "Line 3 (optional)",
-      "default": ""
+      "default": "",
+      "description": "Straight centre text on curved signs."
     },
     "e_font_3": {
       "type": "string",
@@ -2126,7 +2260,13 @@
         "Centre",
         "Right"
       ],
-      "default": "Centre"
+      "default": "Centre",
+      "x-solidcraft-visible-when": {
+        "not": {
+          "field": "round_layout",
+          "eq": "Curved"
+        }
+      }
     },
     "d_spacing": {
       "type": "number",
@@ -2136,18 +2276,28 @@
       "maximum": 100,
       "unit": "mm",
       "x-solidcraft-visible-when": {
-        "any": [
+        "all": [
           {
             "not": {
-              "field": "d_line_2",
-              "eq": ""
+              "field": "round_layout",
+              "eq": "Curved"
             }
           },
           {
-            "not": {
-              "field": "d_line_3",
-              "eq": ""
-            }
+            "any": [
+              {
+                "not": {
+                  "field": "d_line_2",
+                  "eq": ""
+                }
+              },
+              {
+                "not": {
+                  "field": "d_line_3",
+                  "eq": ""
+                }
+              }
+            ]
           }
         ]
       }

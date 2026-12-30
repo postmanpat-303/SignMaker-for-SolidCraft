@@ -12,6 +12,8 @@ use exports::craft::plugin::dialog_provider;
 
 mod borders;
 mod presets;
+mod round;
+mod round_layout;
 mod contour;
 use contour::Quality;
 
@@ -69,6 +71,7 @@ enum Border {
 
 #[derive(Deserialize, PartialEq)]
 enum Backing {
+    Round,
     Rectangle,
     Contour,
 }
@@ -135,6 +138,8 @@ struct Sign {
     border: Border,
     #[serde(rename = "h_backing", alias = "backing")]
     backing: Backing,
+    round_diameter: f64,
+    round_layout: round::Layout,
     h_contour_quality: Quality,
     #[serde(rename = "h_outline_width", alias = "outline_width")]
     outline_width: f64,
@@ -225,6 +230,8 @@ impl Default for Sign {
             accent_choice: "custom".into(),
             border: Border::None,
             backing: Backing::Rectangle,
+            round_diameter: 100.0,
+            round_layout: round::Layout::Curved,
             h_contour_quality: Quality::Automatic,
             outline_width: 2.0,
             join_backing: true,
@@ -284,6 +291,13 @@ impl Guest for Plugin {
                 if settings["loaded_sign"] != id {
                     return Err(invalid("sign_id", "Reopen Edit Sign to load this sign's settings."));
                 }
+                // A partial CLI edit without its shape controller can have a supplied
+                // diameter stripped by the host before conditional defaults resolve.
+                if settings["h_backing"] == "Round"
+                    && (settings.get("round_diameter").is_none() || settings.get("round_layout").is_none())
+                {
+                    return Err(invalid("round_diameter", "Include h_backing set to Round when editing the diameter or lettering layout."));
+                }
                 if let Some(fields) = settings.as_object_mut() { fields.remove("loaded_sign"); }
                 save_sign(settings, true).map(|result| result.to_string())
             }
@@ -304,6 +318,9 @@ impl dialog_provider::Guest for Plugin {
         }
         let sign: Sign = serde_json::from_str(&values)
             .map_err(|error| invalid("inputs", error.to_string()))?;
+        if sign.backing == Backing::Round && sign.round_layout == round::Layout::Curved {
+            return Ok(json!({"round_layout":{"hint":"Line 1 follows the top arc, line 2 the bottom arc. Line 3 goes straight across the centre."}}).to_string());
+        }
         if sign.sign_type == SignType::GardenMarker {
             let hint = format!("Overall height {:.1} mm including the stake.", sign.height + sign.stake_length);
             return Ok(json!({"stake_length": {"hint": hint}}).to_string());
@@ -466,6 +483,9 @@ impl Sign {
             .ok_or_else(|| invalid("preview", "SolidCraft did not return preview state"))?;
         let full_text = [wording, self.d_line_2.trim(), self.d_line_3.trim()]
             .into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n");
+        if self.backing == Backing::Round {
+            return self.create_round(&full_text, font, plate_color, accent_color, preview);
+        }
         if self.backing == Backing::Contour {
             return self.create_contour(wording, font, plate_color, accent_color, preview).map(|mut result| {
                 result["wording"] = json!(full_text);

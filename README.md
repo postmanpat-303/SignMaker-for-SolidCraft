@@ -1,12 +1,20 @@
 # Sign Maker Plugin for SolidCraft
 
-Design editable two-colour signs, keyrings and garden markers in the SolidCraft desktop app. Add raised lettering, a rectangular or text-shaped backing, screw tabs and embedded magnet pockets.
+Design editable two-colour signs, keyrings and garden markers in the SolidCraft desktop app. Add raised lettering, a rectangular, circular or text-shaped backing, screw tabs and embedded magnet pockets.
 
 **[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.7](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.7/sign-maker-0.5.7.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
 
 [![Four sign styles on a cutting mat, featuring a teal Sign Maker script sign, a gold Art Deco Studio plaque, a retro Hello sign and a green Workshop plaque](docs/sign-maker-workshop-four-styles.png)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
 
-## Local v0.5.8 preview
+## Local v0.5.9 preview
+
+Choose **Sign → Shape → Round** to make a circular plaque, coaster or badge. Choose **Curved** to wrap the first line along the top and the second along the bottom. A third line fits straight across the centre. Each line can use its own font. Choose **Straight** for a conventional text block.
+
+| Two mounting holes | Four diagonal holes |
+| --- | --- |
+| ![Green café plaque with curved lettering and OPEN in the centre](docs/round-cafe.png) | ![Round plaque with three fonts and accented lettering](docs/round-complex.png) |
+
+[Diameter, mounting clearances and layout](plugin/README.md#round-signs) · [Blood verification](core/README.md#round-signs)
 
 Choose **Edit Sign**. A single sign opens automatically. If there are several, choose one from the dropdown. Preview starts on. Change the lettering or dimensions and click **Apply Changes**. Earlier versions saved only the last sign. [Editing and compatibility](plugin/README.md#edit-a-saved-sign)
 
@@ -69,7 +77,7 @@ The blue section cuts through the plate at Z 2.5 mm to show the enclosed pockets
 
 - **Embedded disc magnets.** Choose preset or custom sizes and up to 32 pockets on rectangular signs. Sign Maker checks the available space and screw-hole clearance, thickens the backing as needed, and shows the pocket ceiling height for your slicer.
 - **Rounded screw tabs.** External tabs flow into the sign through wider, curved shoulders on Rectangle and Follow Text signs where the outline has room. You can still add up to four screw holes with individual positions.
-- **Edit Sign.** In the v0.5.8 preview, select a saved sign by its lettering, type and feature number. Its generated features must still be together. Changes can be undone in one step.
+- **Edit Sign.** In the v0.5.9 preview, select a saved sign by its lettering, type and feature number. Its generated features must still be together. Changes can be undone in one step.
 
 To embed magnets, pause your sliced print **before the first layer that bridges across the pockets**, insert the magnets, and resume. With a 6 × 2 mm disc and automatic height, the pocket ceiling is **Z 3.2 mm** above the bottom and the backing thickens to at least **4.0 mm**. See the [printing and editing instructions](plugin/README.md).
 
@@ -83,7 +91,7 @@ To embed magnets, pause your sliced print **before the first layer that bridges 
 
 Instead of a rectangular plate, make the backing follow the shape of the letters. Adjust the outline width, join separate letters and words automatically, or leave them as separate pieces.
 
-- **Shape:** choose Follow text or Rectangle.
+- **Shape:** choose Round, Follow text or Rectangle.
 - **Outline width:** control the margin around the lettering.
 - **Join pieces:** join letters, words, dots and accents; join width 0 selects automatic sizing.
 - **Live preview:** see the 3D shape before creating it. The preview uses simplified geometry and SolidCraft's preview tint.

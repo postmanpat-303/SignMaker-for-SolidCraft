@@ -1,0 +1,22 @@
+{
+  "entry": "create-sign",
+  "params": {
+    "h_backing": "Round",
+    "round_diameter": 70,
+    "d_wording": "ABC",
+    "d_line_2": "B8",
+    "c_screw_hole_count": 2
+  },
+  "expect": {
+    "model": {
+      "body_count": 2
+    },
+    "reply": {
+      "result": {
+        "backing": "Round",
+        "screw_holes": 2,
+        "text_radius_mm": 28
+      }
+    }
+  }
+}
