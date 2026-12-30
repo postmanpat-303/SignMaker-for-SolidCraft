@@ -4,9 +4,9 @@ A native desktop plugin based on [SignMaker for SolidCraft](https://github.com/p
 
 ## Install and use
 
-Sign Maker v0.5.9 requires SolidCraft 0.74.0 or newer for single-body extrusion.
+Sign Maker v0.5.10 requires SolidCraft 0.74.0 or newer for single-body extrusion.
 
-1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.9.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
+1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.10.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
 2. Click **Create Sign** on the Model ribbon. Choose **Sign type** under **Backing & style**. With **Sign**, choose **Rectangle**, **Round** or **Follow text**.
 3. Set the plate size under **Dimensions & mounting**. For signs with fasteners, set **Screw holes** to 1–4, enter the finished hole diameter, and choose a position for each hole. For **Rectangle**, choose **Inside plate** or **Outside on mounting tabs**. **Follow text** puts holes on tabs attached to the outline. Inside holes reserve space for the lettering. External tabs extend the finished dimensions beyond the backing and join it through rounded shoulders.
 4. Enter your wording under **Lettering** and pick a font. Open **Colours** to set the backing and text colours. Check the preview and click **Create Sign**.

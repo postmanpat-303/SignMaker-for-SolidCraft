@@ -33,6 +33,11 @@ def border_options(manifest):
     return manifest["$defs"]["i_border"]["oneOf"]
 
 
+def package_icons(manifest):
+    schemas = [entry["input_schema"] for entry in manifest["runtime"]["entries"]]
+    return sorted({item["x-solidcraft-icon"] for item in schemas + border_options(manifest)})
+
+
 def check_raised_text(model, document):
     timeline = document["timeline"]
     assert not any(row.get("warning") or row["type"] == "CombineFeature"
@@ -284,7 +289,9 @@ def check(cli, archive):
     options = border_options(declared)
     assert [option["const"] for option in options] == list(styles)
     with ZipFile(archive) as packaged:
-        assert all(option["x-solidcraft-icon"] in packaged.namelist() for option in options)
+        for icon in package_icons(declared):
+            assert packaged.namelist().count(icon) == 1
+            assert packaged.read(icon) == (PACKAGE / icon).read_bytes()
     with TemporaryDirectory(dir=ROOT / "dist") as scratch:
         directory = Path(scratch)
         installer, = cli_steps(cli, directory, [
@@ -623,8 +630,7 @@ def main():
     with ZipFile(archive, "w", ZIP_DEFLATED) as output:
         for item in (MANIFEST, MODULE):
             output.write(item, item.name)
-        for option in border_options(manifest):
-            icon = option["x-solidcraft-icon"]
+        for icon in package_icons(manifest):
             output.write(PACKAGE / icon, icon)
     if args.check_with:
         check(args.check_with, archive)

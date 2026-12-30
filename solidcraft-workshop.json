@@ -3,7 +3,7 @@
   "id": "sign-maker",
   "name": "Sign Maker",
   "kind": "plugin",
-  "version": "0.5.9",
+  "version": "0.5.10",
   "licence": "MIT",
   "min_app_version": "0.74.0",
   "summary": "Make round signs with curved lettering, keyrings and garden markers. Edit saved signs and add mounting holes or magnets.",
@@ -28,7 +28,7 @@
   ],
   "files": [
     {
-      "asset": "sign-maker-0.5.9.zip",
+      "asset": "sign-maker-0.5.10.zip",
       "role": "package"
     },
     {

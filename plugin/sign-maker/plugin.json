@@ -1,7 +1,7 @@
 {
   "id": "sign-maker",
   "name": "Sign Maker",
-  "version": "0.5.9",
+  "version": "0.5.10",
   "description": "Make editable two-colour signs, keyrings and garden markers with fitted lettering. By Del (postmanpat).",
   "capabilities": [
     "commands@0.2",
@@ -40,6 +40,7 @@
         "effect": "edit",
         "input_schema": {
           "type": "object",
+          "x-solidcraft-icon": "icons/sign_maker.svg",
           "x-solidcraft-submit-label": "Create Sign",
           "properties": {
             "sign_type": {
@@ -196,6 +197,7 @@
         ],
         "input_schema": {
           "type": "object",
+          "x-solidcraft-icon": "icons/edit_sign.svg",
           "properties": {
             "sign_id": {
               "type": "string",
@@ -1146,6 +1148,7 @@
         "effect": "edit",
         "input_schema": {
           "type": "object",
+          "x-solidcraft-icon": "icons/edit_sign.svg",
           "x-solidcraft-submit-label": "Apply Changes",
           "properties": {
             "sign_id": {
