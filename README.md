@@ -2,11 +2,11 @@
 
 Design editable two-colour signs, keyrings and garden markers in the SolidCraft desktop app. Add raised lettering, a rectangular, circular or text-shaped backing, screw tabs and embedded magnet pockets.
 
-**[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.7](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.7/sign-maker-0.5.7.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
+**[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.9](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.9/sign-maker-0.5.9.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
 
 [![Four sign styles on a cutting mat, featuring a teal Sign Maker script sign, a gold Art Deco Studio plaque, a retro Hello sign and a green Workshop plaque](docs/sign-maker-workshop-four-styles.png)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
 
-## Local v0.5.9 preview
+## New in v0.5.9
 
 Choose **Sign → Shape → Round** to make a circular plaque, coaster or badge. Choose **Curved** to wrap the first line along the top and the second along the bottom. A third line fits straight across the centre. Each line can use its own font. Choose **Straight** for a conventional text block.
 
@@ -77,7 +77,7 @@ The blue section cuts through the plate at Z 2.5 mm to show the enclosed pockets
 
 - **Embedded disc magnets.** Choose preset or custom sizes and up to 32 pockets on rectangular signs. Sign Maker checks the available space and screw-hole clearance, thickens the backing as needed, and shows the pocket ceiling height for your slicer.
 - **Rounded screw tabs.** External tabs flow into the sign through wider, curved shoulders on Rectangle and Follow Text signs where the outline has room. You can still add up to four screw holes with individual positions.
-- **Edit Sign.** In the v0.5.9 preview, select a saved sign by its lettering, type and feature number. Its generated features must still be together. Changes can be undone in one step.
+- **Edit Sign.** Select a saved sign by its lettering, type and feature number. Its generated features must still be together. Changes can be undone in one step.
 
 To embed magnets, pause your sliced print **before the first layer that bridges across the pockets**, insert the magnets, and resume. With a 6 × 2 mm disc and automatic height, the pocket ceiling is **Z 3.2 mm** above the bottom and the backing thickens to at least **4.0 mm**. See the [printing and editing instructions](plugin/README.md).
 
@@ -111,7 +111,7 @@ The four-sign cover is an AI-generated illustration. The three gallery examples 
 2. In SolidCraft, open **Preferences → Plugins → Install plugin…** and select the ZIP. Confirm replacement if updating.
 3. Open **Sign Maker**. Enter the wording and dimensions, choose a shape and colours, and click **Create Sign**.
 
-Sign Maker v0.5.7 requires SolidCraft 0.74.0 or newer for single-body extrusion. For older hosts, see [v0.5.5](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/v0.5.5). No file or network permissions are requested. For the original rectangular-only plugin, see [v0.4.11](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/v0.4.11). For v0.49.1 or earlier see [v0.4.8](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/plugin-v0.4.8).
+Sign Maker v0.5.9 requires SolidCraft 0.74.0 or newer for single-body extrusion. For older hosts, see [v0.5.5](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/v0.5.5). No file or network permissions are requested. For the original rectangular-only plugin, see [v0.4.11](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/v0.4.11). For v0.49.1 or earlier see [v0.4.8](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/tag/plugin-v0.4.8).
 
 ## Source and build
 

@@ -6,7 +6,7 @@
   "version": "0.5.9",
   "licence": "MIT",
   "min_app_version": "0.74.0",
-  "summary": "Make signs, keyrings and garden markers with fitted lettering, smooth contours, mounting tabs and magnet pockets.",
+  "summary": "Make round signs with curved lettering, keyrings and garden markers. Edit saved signs and add mounting holes or magnets.",
   "description": "README.md",
   "category": "generators",
   "tags": [
@@ -36,11 +36,11 @@
       "role": "image"
     },
     {
-      "path": "docs/contour-standard.png",
+      "path": "docs/round-cafe.png",
       "role": "image"
     },
     {
-      "path": "docs/contour-fine.png",
+      "path": "docs/round-complex.png",
       "role": "image"
     },
     {

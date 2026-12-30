@@ -2,7 +2,7 @@
 
 [Back to Sign Maker](README.md) · [Using the presets](plugin/README.md#sign-types)
 
-## Local v0.5.9 preview
+## Available in v0.5.9
 
 Round signs support upper and lower arcs, a centre line, straight lettering and up to four internal mounting holes. Choose Round under Shape in the existing sign dialog.
 
