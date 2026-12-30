@@ -50,3 +50,50 @@ test "round sign clearance at the exact limit" {
     assert disc_layout(28.99, 5.0, 4.0, true, 1.0, [north]).is_empty()
     assert disc_layout(100.0, 5.0, 4.0, false, 0.0, [north, north]).is_empty()
 }
+
+// Inspect the actual linked control points, independent of Rust's font metrics.
+// Input: outline,diameter,bore,(top|bottom|centre,x,y)... for a mounted disc.
+priv fn outline_report(line: str) -> str fails { std.Malformed } {
+    let a = line.split(",")
+    if a.len() < 6 || a.len() % 3 != 0 { return "error,input" }
+    let d = std.num.parse_f64(a[1])?
+    let bore = std.num.parse_f64(a[2])?
+    let radius = d / 2.0 - 2.0 - bore - 1.5
+    if !within(d, 20.0, 1000.0) || !within(bore, 1.0, 50.0) || radius < 6.0 { return "error,input" }
+    let top = radius
+    let bottom = -radius
+    let low = radius
+    let high = -radius
+    let left = radius
+    let right = -radius
+    let outer: f64 = 0.0
+    for i in 1..(a.len() / 3) {
+        let x = std.num.parse_f64(a[3*i+1])?
+        let y = std.num.parse_f64(a[3*i+2])?
+        let r = x.hypot(y)
+        if !within(r, 0.0, radius + EPS) { return "error,rim" }
+        outer = outer.max(r)
+        if a[3*i] == "top" { top = top.min(y) }
+        else if a[3*i] == "bottom" { bottom = bottom.max(y) }
+        else if a[3*i] == "centre" {
+            left = left.min(x)
+            right = right.max(x)
+            low = low.min(y)
+            high = high.max(y)
+        } else { return "error,input" }
+    }
+    if top < 0.5 - EPS || bottom > -0.5 + EPS { return "error,arc" }
+    if low <= high {
+        if (high + low).abs() > EPS || (left + right).abs() > EPS { return "error,centre" }
+        if top - high < 1.0 - EPS || low - bottom < 1.0 - EPS { return "error,gap" }
+    }
+    return "ok,$outer,${radius - outer + 1.5}"
+}
+
+test "independent lettering sizes must clear the rim, arcs and centre" {
+    assert (outline_report("outline,100,3.5,top,0,43,bottom,0,-6,centre,-1,-5,centre,1,5") ?? "").starts_with("ok,")
+    assert (outline_report("outline,100,3.5,top,0,43.01") ?? "") == "error,rim"
+    assert (outline_report("outline,100,3.5,top,0,5.99,centre,0,-5,centre,0,5") ?? "") == "error,gap"
+    assert (outline_report("outline,100,3.5,bottom,0,1") ?? "") == "error,arc"
+    assert (outline_report("outline,100,3.5,centre,1,0") ?? "") == "error,centre"
+}

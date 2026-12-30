@@ -1,0 +1,25 @@
+{
+  "entry": "create-sign",
+  "params": {
+    "h_backing": "Round",
+    "round_diameter": 120,
+    "c_plate_thickness": 0.8,
+    "c_screw_hole_diameter": 3.5,
+    "c_screw_hole_count": 4,
+    "c_screw_hole_1": "left",
+    "c_screw_hole_2": "right",
+    "c_screw_hole_3": "top",
+    "c_screw_hole_4": "bottom",
+    "d_wording": "Welcome",
+    "d_line_2": "Failte",
+    "d_line_3": "ALL",
+    "auto_fit": false,
+    "line_1_size": 12,
+    "line_2_size": 10,
+    "line_3_size": 80
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "Centre text needs more space"
+  }
+}

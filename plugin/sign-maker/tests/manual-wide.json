@@ -1,0 +1,13 @@
+{
+  "entry": "create-sign",
+  "params": {
+    "auto_fit": false,
+    "d_wording": "Welcome",
+    "line_1_size": 36,
+    "b_plate_width": 32
+  },
+  "expect": {
+    "error": "invalid_input",
+    "message": "Too wide"
+  }
+}

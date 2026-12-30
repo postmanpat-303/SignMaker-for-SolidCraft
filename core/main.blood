@@ -22,6 +22,9 @@ priv fn read_request(line: str) -> Request fails { std.Malformed, std.Overflow }
 }
 
 priv fn report(line: str) -> str {
+    if line.starts_with("outline,") {
+        return outline_report(line) catch { std.Malformed { .. } => "error,input" }
+    }
     if line.starts_with("disc,") {
         return disc_report(line) catch { std.Malformed { .. } => "error,input" }
     }

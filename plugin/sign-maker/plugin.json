@@ -1,7 +1,10 @@
 {
   "id": "sign-maker",
   "name": "Sign Maker",
-  "version": "0.5.10",
+  "version": "0.5.11",
+  "updates": {
+    "github": "postmanpat-303/SignMaker-for-SolidCraft"
+  },
   "description": "Make editable two-colour signs, keyrings and garden markers with fitted lettering. By Del (postmanpat).",
   "capabilities": [
     "commands@0.2",
@@ -40,6 +43,7 @@
         "effect": "edit",
         "input_schema": {
           "type": "object",
+          "title": "Create Sign · v0.5.11",
           "x-solidcraft-icon": "icons/sign_maker.svg",
           "x-solidcraft-submit-label": "Create Sign",
           "properties": {
@@ -55,8 +59,8 @@
             "h_outline_width": {
               "$ref": "#/$defs/h_outline_width"
             },
-            "h_join_backing": {
-              "$ref": "#/$defs/h_join_backing"
+            "pieces": {
+              "$ref": "#/$defs/pieces"
             },
             "h_bridge_width": {
               "$ref": "#/$defs/h_bridge_width"
@@ -67,6 +71,9 @@
             "round_layout": {
               "$ref": "#/$defs/round_layout"
             },
+            "c_plate_thickness": {
+              "$ref": "#/$defs/c_plate_thickness"
+            },
             "round_diameter": {
               "$ref": "#/$defs/round_diameter"
             },
@@ -75,9 +82,6 @@
             },
             "a_plate_height": {
               "$ref": "#/$defs/a_plate_height"
-            },
-            "c_plate_thickness": {
-              "$ref": "#/$defs/c_plate_thickness"
             },
             "ring_side": {
               "$ref": "#/$defs/ring_side"
@@ -127,11 +131,17 @@
             "magnet_pause_height": {
               "$ref": "#/$defs/magnet_pause_height"
             },
+            "sizing": {
+              "$ref": "#/$defs/sizing"
+            },
             "d_wording": {
               "$ref": "#/$defs/d_wording"
             },
             "e_font_family": {
               "$ref": "#/$defs/e_font_family"
+            },
+            "line_1_size": {
+              "$ref": "#/$defs/line_1_size"
             },
             "d_line_2": {
               "$ref": "#/$defs/d_line_2"
@@ -139,11 +149,17 @@
             "e_font_2": {
               "$ref": "#/$defs/e_font_2"
             },
+            "line_2_size": {
+              "$ref": "#/$defs/line_2_size"
+            },
             "d_line_3": {
               "$ref": "#/$defs/d_line_3"
             },
             "e_font_3": {
               "$ref": "#/$defs/e_font_3"
+            },
+            "line_3_size": {
+              "$ref": "#/$defs/line_3_size"
             },
             "d_alignment": {
               "$ref": "#/$defs/d_alignment"
@@ -151,8 +167,8 @@
             "d_spacing": {
               "$ref": "#/$defs/d_spacing"
             },
-            "f_bold": {
-              "$ref": "#/$defs/f_bold"
+            "weight": {
+              "$ref": "#/$defs/weight"
             },
             "g_font_height": {
               "$ref": "#/$defs/g_font_height"
@@ -171,6 +187,15 @@
             },
             "n_accent_hex": {
               "$ref": "#/$defs/n_accent_hex"
+            },
+            "auto_fit": {
+              "$ref": "#/$defs/auto_fit"
+            },
+            "f_bold": {
+              "$ref": "#/$defs/f_bold"
+            },
+            "h_join_backing": {
+              "$ref": "#/$defs/h_join_backing"
             }
           },
           "x-solidcraft-field-order": "declared",
@@ -197,6 +222,7 @@
         ],
         "input_schema": {
           "type": "object",
+          "title": "Edit Sign · v0.5.11",
           "x-solidcraft-icon": "icons/edit_sign.svg",
           "properties": {
             "sign_id": {
@@ -271,8 +297,8 @@
                 ]
               }
             },
-            "h_join_backing": {
-              "$ref": "#/$defs/h_join_backing",
+            "pieces": {
+              "$ref": "#/$defs/pieces",
               "x-solidcraft-visible-when": {
                 "all": [
                   {
@@ -306,8 +332,8 @@
                       },
                       {
                         "not": {
-                          "field": "h_join_backing",
-                          "eq": false
+                          "field": "pieces",
+                          "eq": "Separate"
                         }
                       }
                     ]
@@ -347,6 +373,15 @@
                     "eq": "Round"
                   }
                 ]
+              }
+            },
+            "c_plate_thickness": {
+              "$ref": "#/$defs/c_plate_thickness",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "sign_id",
+                  "eq": ""
+                }
               }
             },
             "round_diameter": {
@@ -402,15 +437,6 @@
                     }
                   }
                 ]
-              }
-            },
-            "c_plate_thickness": {
-              "$ref": "#/$defs/c_plate_thickness",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "sign_id",
-                  "eq": ""
-                }
               }
             },
             "ring_side": {
@@ -889,6 +915,15 @@
                 ]
               }
             },
+            "sizing": {
+              "$ref": "#/$defs/sizing",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "sign_id",
+                  "eq": ""
+                }
+              }
+            },
             "d_wording": {
               "$ref": "#/$defs/d_wording",
               "x-solidcraft-visible-when": {
@@ -905,6 +940,33 @@
                   "field": "sign_id",
                   "eq": ""
                 }
+              }
+            },
+            "line_1_size": {
+              "$ref": "#/$defs/line_1_size",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "not": {
+                      "field": "sign_id",
+                      "eq": ""
+                    }
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "sizing",
+                        "eq": "Manual"
+                      },
+                      {
+                        "not": {
+                          "field": "d_wording",
+                          "eq": ""
+                        }
+                      }
+                    ]
+                  }
+                ]
               }
             },
             "d_line_2": {
@@ -935,6 +997,33 @@
                 ]
               }
             },
+            "line_2_size": {
+              "$ref": "#/$defs/line_2_size",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "not": {
+                      "field": "sign_id",
+                      "eq": ""
+                    }
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "sizing",
+                        "eq": "Manual"
+                      },
+                      {
+                        "not": {
+                          "field": "d_line_2",
+                          "eq": ""
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
             "d_line_3": {
               "$ref": "#/$defs/d_line_3",
               "x-solidcraft-visible-when": {
@@ -959,6 +1048,33 @@
                       "field": "d_line_3",
                       "eq": ""
                     }
+                  }
+                ]
+              }
+            },
+            "line_3_size": {
+              "$ref": "#/$defs/line_3_size",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "not": {
+                      "field": "sign_id",
+                      "eq": ""
+                    }
+                  },
+                  {
+                    "all": [
+                      {
+                        "field": "sizing",
+                        "eq": "Manual"
+                      },
+                      {
+                        "not": {
+                          "field": "d_line_3",
+                          "eq": ""
+                        }
+                      }
+                    ]
                   }
                 ]
               }
@@ -1021,8 +1137,8 @@
                 ]
               }
             },
-            "f_bold": {
-              "$ref": "#/$defs/f_bold",
+            "weight": {
+              "$ref": "#/$defs/weight",
               "x-solidcraft-visible-when": {
                 "not": {
                   "field": "sign_id",
@@ -1033,10 +1149,18 @@
             "g_font_height": {
               "$ref": "#/$defs/g_font_height",
               "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "sign_id",
-                  "eq": ""
-                }
+                "all": [
+                  {
+                    "not": {
+                      "field": "sign_id",
+                      "eq": ""
+                    }
+                  },
+                  {
+                    "field": "sizing",
+                    "eq": "Auto fit"
+                  }
+                ]
               }
             },
             "j_relief": {
@@ -1135,6 +1259,41 @@
                   }
                 ]
               }
+            },
+            "auto_fit": {
+              "$ref": "#/$defs/auto_fit",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "sign_id",
+                  "eq": ""
+                }
+              }
+            },
+            "f_bold": {
+              "$ref": "#/$defs/f_bold",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "sign_id",
+                  "eq": ""
+                }
+              }
+            },
+            "h_join_backing": {
+              "$ref": "#/$defs/h_join_backing",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "not": {
+                      "field": "sign_id",
+                      "eq": ""
+                    }
+                  },
+                  {
+                    "field": "h_backing",
+                    "eq": "Contour"
+                  }
+                ]
+              }
             }
           },
           "x-solidcraft-submit-label": "Apply Changes",
@@ -1171,8 +1330,8 @@
             "h_outline_width": {
               "$ref": "#/$defs/h_outline_width"
             },
-            "h_join_backing": {
-              "$ref": "#/$defs/h_join_backing"
+            "pieces": {
+              "$ref": "#/$defs/pieces"
             },
             "h_bridge_width": {
               "$ref": "#/$defs/h_bridge_width"
@@ -1183,6 +1342,9 @@
             "round_layout": {
               "$ref": "#/$defs/round_layout"
             },
+            "c_plate_thickness": {
+              "$ref": "#/$defs/c_plate_thickness"
+            },
             "round_diameter": {
               "$ref": "#/$defs/round_diameter"
             },
@@ -1191,9 +1353,6 @@
             },
             "a_plate_height": {
               "$ref": "#/$defs/a_plate_height"
-            },
-            "c_plate_thickness": {
-              "$ref": "#/$defs/c_plate_thickness"
             },
             "ring_side": {
               "$ref": "#/$defs/ring_side"
@@ -1243,11 +1402,17 @@
             "magnet_pause_height": {
               "$ref": "#/$defs/magnet_pause_height"
             },
+            "sizing": {
+              "$ref": "#/$defs/sizing"
+            },
             "d_wording": {
               "$ref": "#/$defs/d_wording"
             },
             "e_font_family": {
               "$ref": "#/$defs/e_font_family"
+            },
+            "line_1_size": {
+              "$ref": "#/$defs/line_1_size"
             },
             "d_line_2": {
               "$ref": "#/$defs/d_line_2"
@@ -1255,11 +1420,17 @@
             "e_font_2": {
               "$ref": "#/$defs/e_font_2"
             },
+            "line_2_size": {
+              "$ref": "#/$defs/line_2_size"
+            },
             "d_line_3": {
               "$ref": "#/$defs/d_line_3"
             },
             "e_font_3": {
               "$ref": "#/$defs/e_font_3"
+            },
+            "line_3_size": {
+              "$ref": "#/$defs/line_3_size"
             },
             "d_alignment": {
               "$ref": "#/$defs/d_alignment"
@@ -1267,8 +1438,8 @@
             "d_spacing": {
               "$ref": "#/$defs/d_spacing"
             },
-            "f_bold": {
-              "$ref": "#/$defs/f_bold"
+            "weight": {
+              "$ref": "#/$defs/weight"
             },
             "g_font_height": {
               "$ref": "#/$defs/g_font_height"
@@ -1287,6 +1458,15 @@
             },
             "n_accent_hex": {
               "$ref": "#/$defs/n_accent_hex"
+            },
+            "auto_fit": {
+              "$ref": "#/$defs/auto_fit"
+            },
+            "f_bold": {
+              "$ref": "#/$defs/f_bold"
+            },
+            "h_join_backing": {
+              "$ref": "#/$defs/h_join_backing"
             }
           },
           "x-solidcraft-field-order": "declared",
@@ -1294,7 +1474,7 @@
           "required": [
             "sign_id"
           ],
-          "title": "Edit Sign"
+          "title": "Edit Sign · v0.5.11"
         },
         "dialog_hook": true,
         "host_ui": false
@@ -1446,15 +1626,35 @@
         "eq": "Contour"
       }
     },
-    "h_join_backing": {
-      "type": "boolean",
-      "title": "Join pieces",
+    "pieces": {
+      "type": "string",
+      "title": "Backing pieces",
+      "enum": [
+        "Joined",
+        "Separate"
+      ],
+      "default": "Joined",
       "description": "Connect letters, dots and words into one backing.",
-      "default": true,
       "x-solidcraft-visible-when": {
         "field": "h_backing",
         "eq": "Contour"
-      }
+      },
+      "x-solidcraft-defaults": [
+        {
+          "when": {
+            "field": "h_join_backing",
+            "eq": true
+          },
+          "value": "Joined"
+        },
+        {
+          "when": {
+            "field": "h_join_backing",
+            "eq": false
+          },
+          "value": "Separate"
+        }
+      ]
     },
     "h_bridge_width": {
       "type": "number",
@@ -1472,8 +1672,8 @@
           },
           {
             "not": {
-              "field": "h_join_backing",
-              "eq": false
+              "field": "pieces",
+              "eq": "Separate"
             }
           }
         ]
@@ -1509,6 +1709,39 @@
       },
       "description": "Curved puts line 1 on the upper arc, line 2 on the lower arc and line 3 in the centre."
     },
+    "c_plate_thickness": {
+      "type": "number",
+      "title": "Thickness",
+      "default": 0.8,
+      "minimum": 0.2,
+      "maximum": 100,
+      "unit": "mm",
+      "x-solidcraft-defaults": [
+        {
+          "when": {
+            "field": "sign_type",
+            "eq": "Sign"
+          },
+          "value": 0.8
+        },
+        {
+          "when": {
+            "field": "sign_type",
+            "eq": "Keyring"
+          },
+          "value": 3
+        },
+        {
+          "when": {
+            "field": "sign_type",
+            "eq": "Garden marker"
+          },
+          "value": 3
+        }
+      ],
+      "x-solidcraft-section": "Dimensions & mounting",
+      "x-solidcraft-section-open": true
+    },
     "round_diameter": {
       "type": "number",
       "title": "Diameter",
@@ -1519,13 +1752,12 @@
       "x-solidcraft-visible-when": {
         "field": "h_backing",
         "eq": "Round"
-      },
-      "x-solidcraft-section": "Dimensions & mounting",
-      "x-solidcraft-section-open": true
+      }
     },
     "b_plate_width": {
       "type": "number",
       "title": "Width",
+      "description": "Use Tab to preview a typed width. Enter submits the sign.",
       "default": 63,
       "minimum": 5,
       "maximum": 1000,
@@ -1558,9 +1790,7 @@
           "field": "h_backing",
           "eq": "Round"
         }
-      },
-      "x-solidcraft-section": "Dimensions & mounting",
-      "x-solidcraft-section-open": true
+      }
     },
     "a_plate_height": {
       "type": "number",
@@ -1592,44 +1822,13 @@
           "value": 26
         }
       ],
-      "description": "Height of the lettering plate, excluding any stake.",
+      "description": "Plate height without the stake. Use Tab to preview. Enter submits the sign.",
       "x-solidcraft-visible-when": {
         "not": {
           "field": "h_backing",
           "eq": "Round"
         }
       }
-    },
-    "c_plate_thickness": {
-      "type": "number",
-      "title": "Thickness",
-      "default": 0.8,
-      "minimum": 0.2,
-      "maximum": 100,
-      "unit": "mm",
-      "x-solidcraft-defaults": [
-        {
-          "when": {
-            "field": "sign_type",
-            "eq": "Sign"
-          },
-          "value": 0.8
-        },
-        {
-          "when": {
-            "field": "sign_type",
-            "eq": "Keyring"
-          },
-          "value": 3
-        },
-        {
-          "when": {
-            "field": "sign_type",
-            "eq": "Garden marker"
-          },
-          "value": 3
-        }
-      ]
     },
     "ring_side": {
       "type": "string",
@@ -2179,12 +2378,38 @@
         ]
       }
     },
+    "sizing": {
+      "type": "string",
+      "title": "Font sizing",
+      "enum": [
+        "Auto fit",
+        "Manual"
+      ],
+      "default": "Auto fit",
+      "description": "Choose Manual to set each line size. A preview warning replaces lettering that does not fit.",
+      "x-solidcraft-section": "Lettering",
+      "x-solidcraft-section-open": true,
+      "x-solidcraft-defaults": [
+        {
+          "when": {
+            "field": "auto_fit",
+            "eq": true
+          },
+          "value": "Auto fit"
+        },
+        {
+          "when": {
+            "field": "auto_fit",
+            "eq": false
+          },
+          "value": "Manual"
+        }
+      ]
+    },
     "d_wording": {
       "type": "string",
       "title": "Line 1",
       "default": "Welcome",
-      "x-solidcraft-section": "Lettering",
-      "x-solidcraft-section-open": true,
       "x-solidcraft-defaults": [
         {
           "when": {
@@ -2217,6 +2442,28 @@
       "x-solidcraft-font": true,
       "default": "Liberation Sans"
     },
+    "line_1_size": {
+      "type": "number",
+      "title": "Line 1 size",
+      "unit": "mm",
+      "default": 6,
+      "minimum": 0.1,
+      "maximum": 1000,
+      "x-solidcraft-visible-when": {
+        "all": [
+          {
+            "field": "sizing",
+            "eq": "Manual"
+          },
+          {
+            "not": {
+              "field": "d_wording",
+              "eq": ""
+            }
+          }
+        ]
+      }
+    },
     "d_line_2": {
       "type": "string",
       "title": "Line 2 (optional)",
@@ -2236,6 +2483,28 @@
         }
       }
     },
+    "line_2_size": {
+      "type": "number",
+      "title": "Line 2 size",
+      "unit": "mm",
+      "default": 6,
+      "minimum": 0.1,
+      "maximum": 1000,
+      "x-solidcraft-visible-when": {
+        "all": [
+          {
+            "field": "sizing",
+            "eq": "Manual"
+          },
+          {
+            "not": {
+              "field": "d_line_2",
+              "eq": ""
+            }
+          }
+        ]
+      }
+    },
     "d_line_3": {
       "type": "string",
       "title": "Line 3 (optional)",
@@ -2253,6 +2522,28 @@
           "field": "d_line_3",
           "eq": ""
         }
+      }
+    },
+    "line_3_size": {
+      "type": "number",
+      "title": "Line 3 size",
+      "unit": "mm",
+      "default": 6,
+      "minimum": 0.1,
+      "maximum": 1000,
+      "x-solidcraft-visible-when": {
+        "all": [
+          {
+            "field": "sizing",
+            "eq": "Manual"
+          },
+          {
+            "not": {
+              "field": "d_line_3",
+              "eq": ""
+            }
+          }
+        ]
       }
     },
     "d_alignment": {
@@ -2305,19 +2596,44 @@
         ]
       }
     },
-    "f_bold": {
-      "type": "boolean",
-      "title": "Bold",
-      "description": "If SolidCraft says the selected font has no bold face, turn Bold off or choose another font.",
-      "default": false
+    "weight": {
+      "type": "string",
+      "title": "Weight",
+      "enum": [
+        "Regular",
+        "Bold"
+      ],
+      "default": "Regular",
+      "description": "Bold uses Arial for the built-in font. For other families, choose a font with a bold face installed.",
+      "x-solidcraft-defaults": [
+        {
+          "when": {
+            "field": "f_bold",
+            "eq": true
+          },
+          "value": "Bold"
+        },
+        {
+          "when": {
+            "field": "f_bold",
+            "eq": false
+          },
+          "value": "Regular"
+        }
+      ]
     },
     "g_font_height": {
       "type": "number",
-      "title": "Font height (0 = auto)",
+      "title": "Max font height (0 = auto)",
       "default": 0,
       "minimum": 0,
       "maximum": 1000,
-      "unit": "mm"
+      "unit": "mm",
+      "description": "Use 0 for automatic sizing. A smaller value shrinks all lines that exceed it. Text still fits inside the sign and clears mounting holes.",
+      "x-solidcraft-visible-when": {
+        "field": "sizing",
+        "eq": "Auto fit"
+      }
     },
     "j_relief": {
       "type": "number",
@@ -2526,6 +2842,28 @@
             "#EFAAC5"
           ]
         }
+      }
+    },
+    "auto_fit": {
+      "type": "boolean",
+      "title": "Auto fit",
+      "default": true,
+      "description": "Turn off to set each line size in millimetres. Oversized text must be resized before applying."
+    },
+    "f_bold": {
+      "type": "boolean",
+      "title": "Bold",
+      "description": "If SolidCraft says the selected font has no bold face, turn Bold off or choose another font.",
+      "default": false
+    },
+    "h_join_backing": {
+      "type": "boolean",
+      "title": "Join pieces",
+      "description": "Connect letters, dots and words into one backing.",
+      "default": true,
+      "x-solidcraft-visible-when": {
+        "field": "h_backing",
+        "eq": "Contour"
       }
     }
   }

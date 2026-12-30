@@ -172,6 +172,7 @@ def check_round_signs(cli, directory, invocation):
                 e_font_family="Georgia", e_font_2="Arial Black", e_font_3="Times New Roman")
     for params, preview in [
         (base, False),
+        (dict(base, auto_fit=False, line_1_size=5, line_2_size=6, line_3_size=9), True),
         (dict(h_backing="Round", round_diameter=70, d_wording="WAVE 88",
               d_line_2="pgy & j", e_font_family="Arial", f_bold=True, c_screw_hole_count=2, c_screw_hole_diameter=4), True),
         (dict(h_backing="Round", round_layout="Straight", round_diameter=60,
@@ -184,6 +185,9 @@ def check_round_signs(cli, directory, invocation):
             step("document.inspect", timeline="summary", bodies=False),
             step("sketch.inspect", sketch=3)])
         result = r["result"]
+        if params.get("auto_fit") is False:
+            assert result["line_heights_mm"] == [5, 6, 9]
+            assert [link["source"]["height"] for link in geometry["links"] if link["kind"] == "text"] == [5, 6, 9]
         check_raised_text(m, doc)
         assert len(m["bodies"]) == 2 and all(b["closed"] for b in m["bodies"])
         plate = next(b for b in m["bodies"] if b["name"] == "Plate")
@@ -232,7 +236,34 @@ def check_round_signs(cli, directory, invocation):
     _, updated, model = cli_steps(cli, directory, [first, change, step("inspect.measure")])
     assert updated["result"]["wording"] == "TOP\nBASE\n88"
     assert updated["result"]["diameter_mm"] == 90 and model["body_count"] == 2
+    sizes = dict(auto_fit=False, line_1_size=7, line_2_size=5, line_3_size=12)
+    manual = step("plugin.run", **edit, params=dict(selection, h_backing="Round", d_wording="TOP",
+                                                   d_line_2="BASE", d_line_3="88", **sizes))
+    _, changed, saved = cli_steps(cli, directory, [first, manual, step("storage.get", plugin="sign-maker")])
+    assert changed["result"]["line_heights_mm"] == [7, 5, 12]
+    settings = saved["document"]["signs"][0]["settings"]
+    assert all(settings.get(k) == v for k, v in sizes.items()), settings
+    storage = step("storage.get", plugin="sign-maker")
+    preview = step("plugin.run", **edit, preview=True, params=dict(
+        settings, sign_id=changed["result"]["sign_id"], line_3_size=14))
+    _, _, before, shown, after = cli_steps(cli, directory, [first, manual, storage, preview, storage])
+    assert shown["result"]["line_heights_mm"] == [7, 5, 14] and before == after
+    # A blank second line must not make line 3 inherit line 2's size.
+    for shape in ["Rectangle", "Round"]:
+        params = dict(sizes, h_backing=shape, round_layout="Straight", a_plate_height=55,
+                      b_plate_width=110, d_wording="TOP", d_line_3="88", d_spacing=2)
+        _, sketch = cli_steps(cli, directory, [step("plugin.run", **invocation, params=params),
+                                                step("sketch.inspect", sketch=3)])
+        assert [x["source"]["height"] for x in sketch["links"] if x["kind"] == "text"] == [7, 12]
+        top, bottom = [[p["at"][1] for p in sketch["points"] if p.get("link") == key] for key in ("j1", "j2")]
+        assert math.isclose(min(top) - max(bottom), 2, abs_tol=1e-6)
     for commands, reason in [
+        ([first, step("plugin.run", **edit, params=dict(selection, h_backing="Round", **sizes))],
+         "Include both the wording and size"),
+        ([step("plugin.run", **invocation, params=dict(sizes, h_backing="Round", round_diameter=60,
+               d_wording="W" * 20))], "Too long for the arc"),
+        ([step("plugin.run", **invocation, params=dict(sizes, d_wording="A", d_line_3="B",
+               a_plate_height=10))], "Lettering needs"),
         ([first, step("plugin.run", **edit, params=selection)], "h_backing"),
         ([step("plugin.run", **invocation, params=dict(h_backing="Round", c_screw_hole_count=2,
                c_screw_hole_2="left"))], "distinct mounting"),
@@ -244,6 +275,87 @@ def check_round_signs(cli, directory, invocation):
         rejected = subprocess.run([cli, "run", str(script), "--results"], capture_output=True, text=True)
         assert rejected.returncode and reason in rejected.stderr, rejected.stderr
     print("Passed round edits, missing shape, duplicate and oversized hole checks")
+
+
+def check_fit_feedback(cli, directory, invocation):
+    narrow = dict(b_plate_width=28, a_plate_height=43, sizing="Manual", line_1_size=10,
+                  d_wording="Welcome", weight="Regular")
+    wide = dict(narrow, b_plate_width=100)
+    def create(params, preview=True):
+        return step("plugin.run", **invocation, params=params, preview=preview)
+
+    for fields, expected in [
+        (narrow, "line_1_size"),
+        (dict(narrow, h_backing="Contour"), "line_1_size"),
+        (dict(narrow, h_backing="Round", round_diameter=60, line_1_size=25), "line_1_size"),
+        (dict(wide, a_plate_height=10, d_line_2="ALL", line_2_size=8), "sizing"),
+    ]:
+        reply, = cli_steps(cli, directory, [create(fields)])
+        result = reply["result"]
+        assert result["geometry"] == "fit_warning" and result["field"] == expected, result
+    valid, = cli_steps(cli, directory, [create(wide)])
+    assert valid["result"]["geometry"] == "solid"
+    bold = dict(wide, weight="Bold", e_font_family="Liberation Sans")
+    for sample in [bold, dict(bold, h_backing="Round", round_layout="Curved",
+                             round_diameter=120, d_line_2="ALL", e_font_2="Liberation Sans")]:
+        for preview in (True, False):
+            reply, = cli_steps(cli, directory, [create(sample, preview)])
+            assert reply["result"].get("geometry") != "fit_warning", reply
+    first = create(wide, False)
+    original, = cli_steps(cli, directory, [first])
+    edit = dict(invocation, entry="edit-sign")
+    params = dict(narrow, sign_id=original["result"]["sign_id"])
+    storage = step("storage.get", plugin="sign-maker")
+    _, before, warning, after = cli_steps(cli, directory, [
+        first, storage, step("plugin.run", **edit, params=params, preview=True), storage])
+    assert before == after and warning["result"]["geometry"] == "fit_warning"
+    saved = before["document"]["signs"][0]["settings"]
+    assert saved["auto_fit"] is False and saved["f_bold"] is False
+    for steps in [[create(narrow, False)], [first, step("plugin.run", **edit, params=params)]]:
+        script = directory / "oversize.json"
+        script.write_text(json.dumps(steps))
+        refused = subprocess.run([cli, "run", str(script), "--results"], capture_output=True, text=True)
+        assert refused.returncode and "Too wide" in refused.stderr, refused.stderr
+    print("Passed fit previews, recovery, storage and create/edit refusal")
+
+
+def check_sections(declared):
+    keys = list(declared["$defs"])
+    assert declared["$defs"]["auto_fit"]["default"] is True
+    assert declared["$defs"]["sizing"]["x-solidcraft-section"] == "Lettering"
+    for key, default in [("sizing", "Auto fit"), ("pieces", "Joined"), ("weight", "Regular")]:
+        assert declared["$defs"][key]["default"] == default
+        assert declared["$defs"][key]["type"] == "string"
+    assert [(field["x-solidcraft-section"], field["x-solidcraft-section-open"])
+            for field in declared["$defs"].values() if "x-solidcraft-section" in field] == [
+                ("Backing & style", True), ("Dimensions & mounting", True),
+                ("Embedded magnets", False), ("Lettering", True), ("Colours", False)]
+    # SolidCraft ends a folded section even at a hidden heading. Keep one
+    # shape-independent heading and all mounting fields together in every form.
+    for entry in declared["runtime"]["entries"]:
+        form = entry["input_schema"]
+        assert form["x-solidcraft-sections"] == "collapsible"
+        assert form["x-solidcraft-field-order"] == "declared"
+        fields = form["properties"]
+        assert [k for k in fields if k in declared["$defs"]] == keys
+        for i, (text, font) in enumerate([("d_wording", "e_font_family"), ("d_line_2", "e_font_2"),
+                                           ("d_line_3", "e_font_3")], 1):
+            size = f"line_{i}_size"
+            assert keys[keys.index(font) + 1] == size
+            condition = {"all": [{"field": "sizing", "eq": "Manual"}, {"not": {"field": text, "eq": ""}}]}
+            if entry["name"] == "edit-sign":
+                condition = {"all": [{"not": {"field": "sign_id", "eq": ""}}, condition]}
+            actual = {**declared["$defs"][size], **fields[size]}
+            assert actual["x-solidcraft-visible-when"] == condition
+        assert "x-solidcraft-visible-when" not in declared["$defs"]["c_plate_thickness"]
+        assert fields["c_plate_thickness"].get("x-solidcraft-visible-when") == (
+            {"not": {"field": "sign_id", "eq": ""}} if entry["name"] == "edit-sign" else None)
+        section = None
+        for key, prop in fields.items():
+            resolved = {**declared["$defs"].get(key, {}), **prop}
+            section = resolved.get("x-solidcraft-section", section)
+            if key.startswith(("c_", "ring_", "stake_")) or key in ("round_diameter", "a_plate_height", "b_plate_width"):
+                assert section == "Dimensions & mounting", (entry["name"], key)
 
 
 def check(cli, archive):
@@ -276,12 +388,8 @@ def check(cli, archive):
     assert schema["x-solidcraft-field-order"] == "declared"
     keys = list(schema["properties"])
     assert keys == list(declared["$defs"])
-    assert schema["x-solidcraft-sections"] == "collapsible"
-    assert [(field["x-solidcraft-section"], field["x-solidcraft-section-open"])
-            for field in declared["$defs"].values() if "x-solidcraft-section" in field] == [
-                ("Backing & style", True), ("Dimensions & mounting", True), ("Dimensions & mounting", True),
-                ("Embedded magnets", False), ("Lettering", True), ("Colours", False)]
-    assert keys[:6] == ["sign_type", "h_backing", "i_border", "h_outline_width", "h_join_backing", "h_bridge_width"]
+    check_sections(declared)
+    assert keys[:6] == ["sign_type", "h_backing", "i_border", "h_outline_width", "pieces", "h_bridge_width"]
     quality = declared["$defs"]["h_contour_quality"]
     assert quality["enum"] == ["Automatic", "Standard", "Fine", "Smooth"]
     assert quality["default"] == "Automatic"
@@ -300,6 +408,8 @@ def check(cli, archive):
         permissions = installer["permissions"]
         assert not permissions["command_groups"] and not permissions["files"], permissions
         inspected, = cli_steps(cli, directory, [step("plugin.inspect", path=str(PACKAGE))])
+        check_fit_feedback(cli, directory, dict(path=str(PACKAGE), approval=inspected["approval"],
+                                                entry="create-sign"))
         check_round_signs(cli, directory, dict(path=str(PACKAGE), approval=inspected["approval"],
                                                entry="create-sign"))
         check_edit_selection(cli, directory, dict(path=str(PACKAGE), approval=inspected["approval"],
@@ -626,6 +736,11 @@ def main():
     dist.mkdir(exist_ok=True)
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     version = manifest["version"]
+    for entry in manifest["runtime"]["entries"]:
+        action = "Create Sign" if entry["name"] == "create-sign" else "Edit Sign"
+        expected = f"{action} · v{version}"
+        if entry["input_schema"].get("title") != expected:
+            parser.error(f"Update the {entry['name']} dialog title to {expected!r}")
     archive = dist / f"sign-maker-{version}.zip"
     with ZipFile(archive, "w", ZIP_DEFLATED) as output:
         for item in (MANIFEST, MODULE):

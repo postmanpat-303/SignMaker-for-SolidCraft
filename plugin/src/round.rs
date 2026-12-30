@@ -44,16 +44,19 @@ impl Sign {
             let count = wording.lines().count() as f64;
             let half_y = plan.safe * (0.30 + 0.13 * (count - 1.0));
             let half_x = (plan.safe.powi(2) - half_y.powi(2)).sqrt();
-            self.fitted_text(
+            if let Err(error) = self.fitted_text(
                 &sketch,
                 self.wording.trim(),
                 font,
                 [2.0 * half_x, 2.0 * half_y],
                 [0.0; 2],
-            )?;
+            ) {
+                return self.fit_warning(error, preview, &base, [half_x*2.0, half_y*2.0], [0.0; 2]);
+            }
         } else {
             result["guide_radius_mm"] = json!(plan.guide);
             let mut heights = Vec::new();
+            let mut centre_room = plan.safe;
             for (index, (line, family)) in [
                 (self.wording.trim(), font),
                 (self.d_line_2.trim(), self.e_font_2.trim()),
@@ -66,7 +69,11 @@ impl Sign {
                     continue;
                 }
                 let family = if family.is_empty() { font } else { family };
-                heights.push(self.round_line(&sketch, &plan, index, line, family)?);
+                match self.round_line(&sketch, &plan, index, line, family, &mut centre_room) {
+                    Ok(height) => heights.push(height),
+                    Err(error) => return self.fit_warning(error, preview, &base,
+                        [plan.safe * 1.5, plan.safe], [0.0; 2]),
+                }
             }
             result["line_heights_mm"] = json!(heights);
         }
@@ -100,21 +107,29 @@ impl Sign {
         index: usize,
         line: &str,
         font: &str,
+        centre_room: &mut f64,
     ) -> Result<f64, PluginError> {
         if font.contains(['/', '\\']) {
             return Err(invalid("wording", "Choose an installed font family."));
         }
         let tracking = if index == 2 { 0.0 } else { 0.16 };
-        let mut args = json!({"text":line,"height":10.0,"at":[0,0],"bold":self.bold,"letter_spacing":10.0*tracking});
-        if !font.is_empty() && !font.eq_ignore_ascii_case("Liberation Sans") {
-            args["font"] = json!(font);
-        }
-        let text = run("sketch.text", args)?;
+        let initial = if self.auto_fit { 10.0 } else { self.line_size(index) };
+        let text = self.line_text(font, json!({"text":line,"height":initial,"at":[0,0],"letter_spacing":initial*tracking}))?;
         let link = text["link"]
             .as_str()
             .ok_or_else(|| invalid("wording", "Missing text link"))?;
         let (lo, hi) = text_bounds(sketch, link)?;
         if index == 2 {
+            if !self.auto_fit {
+                let half_width = (hi[0] - lo[0]) / 2.0;
+                let half_height = (hi[1] - lo[1]) / 2.0;
+                if half_height > *centre_room || half_width.hypot(half_height) > plan.safe {
+                    return Err(Self::size_error(index, "Centre text needs more space. Reduce the sizes, enlarge the disc or enable Auto fit."));
+                }
+                let at = [-(lo[0] + hi[0]) / 2.0, -(lo[1] + hi[1]) / 2.0];
+                run("sketch.edit_text", json!({"link":link,"height":initial,"at":at}))?;
+                return Ok(initial);
+            }
             let mut scale =
                 (plan.safe * 1.35 / (hi[0] - lo[0])).min(plan.safe * 0.32 / (hi[1] - lo[1]));
             if self.font_height > 0.0 {
@@ -140,8 +155,15 @@ impl Sign {
             .as_str()
             .ok_or_else(|| invalid("wording", "Missing arc guide"))?;
         let centre = !self.d_line_3.trim().is_empty();
-        let gap = if centre { 0.16 * plan.safe + 1.0 } else { 0.5 };
-        let mut height = plan.height((hi[0] - lo[0]) / 10.0, centre, self.font_height);
+        let gap = if self.auto_fit && centre { 0.16 * plan.safe + 1.0 } else { 0.5 };
+        let mut height = if self.auto_fit {
+            plan.height((hi[0] - lo[0]) / 10.0, centre, self.font_height)
+        } else {
+            if hi[0] - lo[0] > std::f64::consts::PI * r {
+                return Err(Self::size_error(index, "Too long for the arc. Shorten the text, reduce the size or enable Auto fit."));
+            }
+            initial
+        };
         // Keep the native linked text. Check the actual font's transformed
         // controls, including overshoots, accents and descenders, after fitting.
         for _ in 0..10 {
@@ -152,6 +174,7 @@ impl Sign {
             )?;
             let geometry = run("sketch.inspect", json!({"sketch":sketch}))?;
             let mut seen = false;
+            let mut inner = plan.safe;
             let fits = geometry["points"]
                 .as_array()
                 .into_iter()
@@ -161,10 +184,16 @@ impl Sign {
                     seen = true;
                     let x = p["at"][0].as_f64().unwrap_or(f64::NAN);
                     let y = p["at"][1].as_f64().unwrap_or(f64::NAN);
+                    inner = inner.min(side * y);
                     x.hypot(y) <= plan.safe && side * y >= gap
                 });
             if seen && fits {
+                // Reserve 1 mm between the actual arc outlines and the centred line.
+                *centre_room = centre_room.min(inner - 1.0);
                 return Ok(height);
+            }
+            if !self.auto_fit {
+                return Err(Self::size_error(index, "Text exceeds the arc or rim clearance. Reduce the size, enlarge the disc or enable Auto fit."));
             }
             height *= 0.9;
         }

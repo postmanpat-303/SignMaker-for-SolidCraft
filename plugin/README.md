@@ -4,9 +4,11 @@ A native desktop plugin based on [SignMaker for SolidCraft](https://github.com/p
 
 ## Install and use
 
-Sign Maker v0.5.10 requires SolidCraft 0.74.0 or newer for single-body extrusion.
+Sign Maker v0.5.11 requires SolidCraft 0.74.0 or newer for single-body extrusion.
 
-1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.10.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
+The **Create Sign** and **Edit Sign** titles show the installed version. With **Check at start and once a day** enabled, SolidCraft checks the [GitHub releases](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases) for updates. Open **Preferences → Plugins → Sign Maker** and choose **Update to…** when a newer stable release is available. Review the package and confirm **Update**. SolidCraft handles the download and checksum verification. Sign Maker itself has no network access. You can also compare the version on [SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker).
+
+1. In SolidCraft desktop, open **Preferences → Plugins → Install plugin…** and select `dist/sign-maker-0.5.11.zip`. Confirm replacement if you already have an earlier version installed. The desktop dialog requires a SolidCraft build with the [searchable font field](https://github.com/tangency-labs/solidcraft/pull/19734). Use Sign Maker 0.4.8 on SolidCraft 0.49.1 and earlier.
 2. Click **Create Sign** on the Model ribbon. Choose **Sign type** under **Backing & style**. With **Sign**, choose **Rectangle**, **Round** or **Follow text**.
 3. Set the plate size under **Dimensions & mounting**. For signs with fasteners, set **Screw holes** to 1–4, enter the finished hole diameter, and choose a position for each hole. For **Rectangle**, choose **Inside plate** or **Outside on mounting tabs**. **Follow text** puts holes on tabs attached to the outline. Inside holes reserve space for the lettering. External tabs extend the finished dimensions beyond the backing and join it through rounded shoulders.
 4. Enter your wording under **Lettering** and pick a font. Open **Colours** to set the backing and text colours. Check the preview and click **Create Sign**.
@@ -31,25 +33,37 @@ The default relief adds 1 mm to each backing. Changing type updates untouched di
 
 **Garden marker.** Height refers to the label only. The centred stake and label form one plate with sloping shoulders and a 1 mm flat tip. Make the label at least 8 mm wider than the stake. The lettering stays on the label. Try a plant name on line 1 and variety on line 2.
 
-Extra font selectors appear after entering the corresponding line. Line spacing appears when a second or third line is in use. Embedded magnets and Colours start folded. A font needs an installed bold face for Bold.
+Extra font selectors appear after entering the corresponding line. Line spacing appears when a second or third line is in use. Embedded magnets and Colours start folded.
+
+**Editing dimensions in SolidCraft 0.77** — Type a value and press **Tab** or click another field to preview it. **Enter** submits the whole sign and may scroll to the error at the bottom if a line does not fit. During preview, a message on the plate identifies the oversized line. Widen the plate or reduce the line size to see the lettering again.
 
 ## Round signs
 
 Choose **Sign** and set **Shape** to **Round**. The diameter starts at 100 mm and accepts 20 to 1,000 mm. The thickness and raised depth controls still apply. The circle has no external tabs, decorative borders or magnet pockets.
 
-- **Curved** places line 1 along the top arc, line 2 along the bottom arc and line 3 straight across the centre. Leave line 2 blank for just a top arc and centre message. Both arcs read left to right. Letters follow native construction arcs. The font height limits each line independently.
+- **Curved** places line 1 along the top arc, line 2 along the bottom arc and line 3 straight across the centre. Leave line 2 blank for just a top arc and centre message. Both arcs read left to right. Letters follow native construction arcs. Manual sizing leaves at least 1 mm between the centre lettering and each arc.
 - **Straight** fits the usual one to three lines inside the disc. Use the existing alignment and line gap controls.
 - **Screw holes** accepts up to four distinct compass positions. Each hole has 2 mm of material to the rim. The lettering stays at least 1.5 mm inside the innermost hole edge. If a pair of holes leaves less than 1.5 mm between them or the usable radius drops below 6 mm, choose smaller holes or a larger disc.
 
-For a café sign try a 110 mm disc with 5 mm left and right holes, Georgia on the two arcs and Arial Black on the centre line. Check small features in your slicer. For bold lettering, select an installed font with a bold face. SolidCraft’s built-in font only supplies regular weight.
+For a café sign try a 110 mm disc with 5 mm left and right holes, Georgia on the two arcs and Arial Black on the centre line. Check small features in your slicer. **Bold** uses installed Arial Bold for the built-in Liberation Sans selection, including lines that inherit it. If Arial is unavailable, choose an installed family with a bold face. Other selected families keep their own typeface.
 
 For programmatic edits, pass `h_backing="Round"` together with `round_diameter` or `round_layout` so SolidCraft includes these conditional fields.
 
 ## Fit up to three lines
 
-Under **Lettering**, enter Line 1 and optionally Lines 2 and 3. Empty lines are skipped. Each accepts up to 80 printable characters. Pick a font for each line or leave either optional font blank to use the first font. Bold applies to every line.
+Under **Lettering**, enter Line 1 and optionally Lines 2 and 3. Empty lines are skipped. Each accepts up to 80 printable characters. Pick a font for each line or leave either optional font blank to use the first font. The **Weight** menu applies Regular or Bold to every line.
 
-Choose **Left**, **Centre** or **Right** alignment and set the gap between outlines in millimetres. Sign Maker measures each line in its own font and scales the whole block together to fit the available area. Font height is a shared upper limit. Use 0 for automatic sizing. If the gaps alone take up the available height, reduce the gap or increase the sign height.
+**Font sizing** defaults to **Auto fit**. Straight lines scale together and curved lines fit independently. **Max font height** caps automatic sizing across all lines. Leave it at 0 to use all available space. Existing signs keep their previous automatic settings.
+
+Choose **Font sizing → Manual** to reveal **Line 1 size**, **Line 2 size** and **Line 3 size** under each populated line’s font. Each starts at 6 mm. These values set SolidCraft’s font height. Visible outlines vary by font and character. Preview checks the requested sizes without shrinking them. If a line cannot fit, reduce its size, shorten the text, increase the sign dimensions or choose Auto fit.
+
+For straight lettering, choose **Left**, **Centre** or **Right** and set the gap between outlines in millimetres. Skipping line 2 keeps line 3’s size and adds just one gap.
+
+**While resizing**, if lettering is too wide or tall, look for a short warning in place of the lettering on the viewport preview. The normal preview returns when the text fits. Create and Apply still reject the invalid dimensions and explain what to change. Other SolidCraft errors can still appear above the form.
+
+The **Font sizing**, **Weight** and **Backing pieces** menus open from the full field, away from the scrollbar. SolidCraft controls the **Preview** checkbox. If the bar covers it, collapse an unused section or move the pointer off the scrollbar until it narrows.
+
+For command-line edits send `auto_fit=false` together with the text and size of each used line (`d_wording` and `line_1_size`, `d_line_2` and `line_2_size`, `d_line_3` and `line_3_size`). The host filters conditional controls before restoring saved values.
 
 ## Edit a saved sign
 
@@ -94,7 +108,7 @@ This first build covers raised signs and two-colour model geometry. Flush inlay,
 Choose **Backing & style → Shape → Follow text** to generate a custom backing from the fitted lettering instead of a rectangle. Plate dimensions are the maximum overall size; the contour will normally be smaller. The lettering remains the original SolidCraft text.
 
 - **Outline width:** 0.5–30 mm; controls how far the backing extends from the text.
-- **Join pieces:** on by default. Separate letters, words, dots and accents are joined through rounded links only where needed. Turn it off to create individual backing islands.
+- **Backing pieces** defaults to **Joined**. Separate letters, words, dots and accents are joined through rounded links only where needed. Choose **Separate** for individual backing islands.
 - **Join width (0 = auto):** 0 automatically makes wider centred connections between words, proportional to their shared height. Dots and accents retain short connections. Set 0.8–20 mm for manual join width. Inspect the result in your slicer; this is not a guarantee of minimum thickness at all intersections.
 - Letter counters (e.g. O, B and A) remain visible in the raised text, but are filled on the backing.
 - Existing decorative borders apply only to Rectangle; irrelevant controls are hidden automatically. The contour and lettering retain independently assigned colours and heights.

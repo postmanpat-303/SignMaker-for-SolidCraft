@@ -19,6 +19,8 @@ The driver compares rejection fields, disabled state, pocket diameter, depth, fl
 
 ### Round signs
 
+For v0.5.11, `verify_round.py` runs the three-font, four-hole example with automatic fitting and with 5, 6 and 9 mm manual sizes. It reads native sketch text heights and sends each linked control point to Blood. The `outline` check measures the radial envelope, confirms that the centre line is centred, checks the gap to each arc and reports a lower bound for the distance to the hole edges. The clearance bound assumes mounted discs with holes inset 2 mm from the rim.
+
 For v0.5.9 all 2,961 Rust and Blood cases matched, including 1,035 round cases. The round tests exercise disc diameter, hole counts, compass directions, edge distances, duplicate positions, initial arc height, font caps and guide radius. The two programs use the same supplied width-to-height ratio. SolidCraft measures the selected font and the plugin reduces the height if the transformed outline extends beyond its band.
 
 After `python compare.py`, run `python verify_round.py` with the built plugin and SolidCraft CLI available. This compares the measured centres of four through holes and both native construction arcs against Blood. It checks all linked outline points against the radius calculated by Blood. The 110 mm example used a 35.34 mm guide radius and a 46.5 mm safe radius.

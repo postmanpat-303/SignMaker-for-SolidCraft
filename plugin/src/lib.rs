@@ -126,6 +126,10 @@ struct Sign {
     bold: bool,
     #[serde(rename = "g_font_height", alias = "font_height")]
     font_height: f64,
+    auto_fit: bool,
+    line_1_size: f64,
+    line_2_size: f64,
+    line_3_size: f64,
     #[serde(rename = "l_plate_hex", alias = "plate_color")]
     plate_color: String,
     #[serde(rename = "n_accent_hex", alias = "accent_color")]
@@ -224,6 +228,10 @@ impl Default for Sign {
             font: String::new(),
             bold: false,
             font_height: 0.0,
+            auto_fit: true,
+            line_1_size: 6.0,
+            line_2_size: 6.0,
+            line_3_size: 6.0,
             plate_color: "#FFFFFF".into(),
             accent_color: "#000000".into(),
             plate_choice: "custom".into(),
@@ -274,13 +282,27 @@ impl Border {
     }
 }
 
+// Full-width choices stay accessible when the host expands its floating scrollbar.
+// Retain the boolean storage and script interface used by earlier builds.
+const SWITCHES: [(&str, &str, &str); 3] = [
+    ("auto_fit", "sizing", "Auto fit"),
+    ("f_bold", "weight", "Bold"),
+    ("h_join_backing", "pieces", "Joined"),
+];
+
 impl Guest for Plugin {
     fn execute(entry: String, params: String) -> Result<String, PluginError> {
-        let settings: Value = serde_json::from_str(&params)
+        let mut settings: Value = serde_json::from_str(&params)
             .map_err(|error| invalid("inputs", error.to_string()))?;
+        if let Some(fields) = settings.as_object_mut() {
+            for (key, choice, yes) in SWITCHES {
+                if let Some(value) = fields.remove(choice) {
+                    fields.insert(key.into(), json!(value == yes));
+                }
+            }
+        }
         match entry.as_str() {
             "edit-sign" => {
-                let mut settings: Value = settings;
                 let id = settings["sign_id"].as_str().unwrap_or("");
                 if id.is_empty() {
                     if run("plugin.preview", json!({}))?["preview"] == true {
@@ -298,6 +320,16 @@ impl Guest for Plugin {
                 {
                     return Err(invalid("round_diameter", "Include h_backing set to Round when editing the diameter or lettering layout."));
                 }
+                // A partial CLI edit can lose size fields before the dialog hook
+                // restores the saved wording. Never substitute 6 mm in that case.
+                if settings["auto_fit"] == false {
+                    for (i, key) in ["d_wording", "d_line_2", "d_line_3"].iter().enumerate() {
+                        if !settings[*key].as_str().unwrap_or("").trim().is_empty()
+                            && settings.get(format!("line_{}_size", i + 1)).is_none() {
+                            return Err(Sign::size_error(i, "Include both the wording and size when editing manually."));
+                        }
+                    }
+                }
                 if let Some(fields) = settings.as_object_mut() { fields.remove("loaded_sign"); }
                 save_sign(settings, true).map(|result| result.to_string())
             }
@@ -311,22 +343,36 @@ impl Guest for Plugin {
 
 impl dialog_provider::Guest for Plugin {
     fn update_fields(entry: String, values: String) -> Result<String, PluginError> {
-        if entry == "edit-sign" {
+        let mut patch = if entry == "edit-sign" {
             let inputs: Value = serde_json::from_str(&values)
                 .map_err(|error| invalid("inputs", error.to_string()))?;
-            return Signs::load()?.edit_fields(&inputs);
+            Signs::load()?.edit_fields(&inputs)?
+        } else {
+            let sign: Sign = serde_json::from_str(&values)
+                .map_err(|error| invalid("inputs", error.to_string()))?;
+            sign.dialog_hints()?
+        };
+        // The schema derives the dropdown defaults from the saved boolean
+        // controls. A second hook default would override explicit CLI edits.
+        for (key, _, _) in SWITCHES {
+            patch[key]["visible"] = json!(false);
         }
-        let sign: Sign = serde_json::from_str(&values)
-            .map_err(|error| invalid("inputs", error.to_string()))?;
+        Ok(patch.to_string())
+    }
+}
+
+impl Sign {
+    fn dialog_hints(&self) -> Result<Value, PluginError> {
+        let sign = self;
         if sign.backing == Backing::Round && sign.round_layout == round::Layout::Curved {
-            return Ok(json!({"round_layout":{"hint":"Line 1 follows the top arc, line 2 the bottom arc. Line 3 goes straight across the centre."}}).to_string());
+            return Ok(json!({"round_layout":{"hint":"Line 1 follows the top arc, line 2 the bottom arc. Line 3 goes straight across the centre."}}));
         }
         if sign.sign_type == SignType::GardenMarker {
             let hint = format!("Overall height {:.1} mm including the stake.", sign.height + sign.stake_length);
-            return Ok(json!({"stake_length": {"hint": hint}}).to_string());
+            return Ok(json!({"stake_length": {"hint": hint}}));
         }
         if sign.sign_type != SignType::Sign || sign.backing != Backing::Rectangle || sign.magnet_count == 0 {
-            return Ok("{}".into());
+            return Ok(json!({}));
         }
         let (_, depth, pause) = sign.magnet_dimensions()?;
         let hint = if pause < depth + MAGNET_WALL - 1e-8 {
@@ -349,7 +395,7 @@ impl dialog_provider::Guest for Plugin {
         if !fit_hint.is_empty() {
             patches["magnet_count"] = json!({"hint":fit_hint});
         }
-        Ok(patches.to_string())
+        Ok(patches)
     }
 }
 
@@ -419,6 +465,14 @@ fn save_sign(mut settings: Value, editing: bool) -> Result<Value, PluginError> {
 }
 
 impl Sign {
+    fn line_size(&self, index: usize) -> f64 {
+        [self.line_1_size, self.line_2_size, self.line_3_size][index]
+    }
+
+    fn size_error(index: usize, reason: &str) -> PluginError {
+        invalid(&format!("line_{}_size", index + 1), format!("Line {}: {reason}", index + 1))
+    }
+
     // SolidCraft colours new bodies from their appearance, but tints changed
     // bodies by name. Use unique names only in the discarded edit preview.
     fn plate_name(&self) -> &'static str {
@@ -447,6 +501,13 @@ impl Sign {
             }
         }
         let wording = self.wording.trim();
+        if !self.auto_fit {
+            for (i, line) in [wording, self.d_line_2.trim(), self.d_line_3.trim()].iter().enumerate() {
+                if !line.is_empty() && !(0.1..=1000.0).contains(&self.line_size(i)) {
+                    return Err(Self::size_error(i, "Enter a font size from 0.1 to 1000 mm."));
+                }
+            }
+        }
         for (field, line) in [("d_wording", wording), ("d_line_2", self.d_line_2.trim()),
                               ("d_line_3", self.d_line_3.trim())] {
             if (field == "d_wording" && line.is_empty()) || line.chars().count() > 80
@@ -602,7 +663,9 @@ impl Sign {
             (0, 0)
         };
         let border_pieces = rings.len() + segments;
-        self.fitted_text(&sketch, wording, font, available, text_center)?;
+        if let Err(error) = self.fitted_text(&sketch, wording, font, available, text_center) {
+            return self.fit_warning(error, preview, &plate_bodies, available, text_center);
+        }
         let accent_bodies = extrude_text(&sketch, self.relief, self.edit_preview)?;
         let mut result = json!({
             "wording": full_text, "border_rings": rings.len() + modern_rings,
@@ -841,6 +904,53 @@ impl Sign {
         Ok((bodies, splines))
     }
 
+    // A failed preview inserts a banner above the host's scroll area. Show
+    // fit feedback in the disposable CAD scene instead. Never commit a notice.
+    fn fit_warning(&self, error: PluginError, preview: bool, plate: &[String],
+                   area: [f64; 2], center: [f64; 2]) -> Result<Value, PluginError> {
+        let PluginError::InvalidInput(problem) = &error else { return Err(error) };
+        if !preview { return Err(error); }
+        let notice = match problem.field.as_str() {
+            "line_1_size" => "Line 1 too big",
+            "line_2_size" => "Line 2 too big",
+            "line_3_size" => "Line 3 too big",
+            "sizing" => "Text too tall",
+            "d_spacing" => "Gap too big",
+            _ => return Err(error),
+        };
+        run("sketch.finish", json!({}))?;
+        let sketch = start_sketch(self.thickness)?;
+        let text = run("sketch.text", json!({"text":notice, "height":10.0, "at":[0,0]}))?;
+        let link = text["link"].as_str().ok_or_else(|| invalid("preview", "Missing warning text"))?;
+        let (lo, hi) = text_bounds(&sketch, link)?;
+        let scale = (area[0] * 0.9 / (hi[0] - lo[0])).min(area[1] * 0.55 / (hi[1] - lo[1]));
+        let at = [center[0] - (lo[0]+hi[0])*scale/2.0, center[1] - (lo[1]+hi[1])*scale/2.0];
+        run("sketch.edit_text", json!({"link":link,"height":10.0*scale,"at":at}))?;
+        let warning = extrude_text(&sketch, 0.3, true)?;
+        if !plate.is_empty() {
+            run("appearance.assign", json!({"bodies":plate,"color":"#FFF0D0"}))?;
+        }
+        run("appearance.assign", json!({"bodies":warning,"color":"#B42717"}))?;
+        run("view.fit", json!({}))?;
+        Ok(json!({"preview":true, "geometry":"fit_warning", "warning":problem.reason,
+                  "field":problem.field, "notice":notice}))
+    }
+
+    // The unnamed embedded face is regular only. Resolve bold before measuring
+    // so the layout, clearance checks and extrusion all use the same outlines.
+    fn line_text(&self, family: &str, mut args: Value) -> Result<Value, PluginError> {
+        let builtin = family.is_empty() || family.eq_ignore_ascii_case("Liberation Sans");
+        args["bold"] = json!(self.bold);
+        if !builtin {
+            args["font"] = json!(family);
+        } else if self.bold {
+            // A failed sketch command aborts the transaction, so do not probe
+            // unavailable faces by issuing speculative geometry commands.
+            args["font"] = json!("Arial");
+        }
+        run("sketch.text", args)
+    }
+
     fn fitted_text(
         &self,
         sketch: &Value,
@@ -853,37 +963,43 @@ impl Sign {
             "Left" => 0.0, "Centre" => 0.5, "Right" => 1.0,
             _ => return Err(invalid("d_alignment", "Choose Left, Centre or Right.")),
         };
-        let initial = available[1];
         let mut lines = Vec::new();
         let mut width: f64 = 0.0;
         let mut height = 0.0;
-        for (line, family) in [(wording, font), (self.d_line_2.trim(), self.e_font_2.trim()),
-                               (self.d_line_3.trim(), self.e_font_3.trim())] {
+        for (index, (line, family)) in [(wording, font), (self.d_line_2.trim(), self.e_font_2.trim()),
+                               (self.d_line_3.trim(), self.e_font_3.trim())].into_iter().enumerate() {
             if line.is_empty() { continue; }
+            let initial = if self.auto_fit { available[1] } else { self.line_size(index) };
             let family = if family.is_empty() { font } else { family };
             if family.contains(['/', '\\', ':']) {
                 return Err(invalid("wording", "Choose an installed font family."));
             }
-            let mut params = json!({"text":line, "at":[0,0], "height":initial, "bold":self.bold});
-            if !family.is_empty() && !family.eq_ignore_ascii_case("Liberation Sans") {
-                params["font"] = json!(family);
-            }
-            let text = run("sketch.text", params)?;
+            let text = self.line_text(family, json!({"text":line, "at":[0,0], "height":initial}))?;
             let link = text["link"].as_str().ok_or_else(|| invalid("wording", "Missing text link"))?;
             let (lo, hi) = text_bounds(sketch, link)?;
             width = width.max(hi[0] - lo[0]);
             height += hi[1] - lo[1];
-            lines.push((link.to_owned(), lo, hi));
+            if !self.auto_fit && width > available[0] + 1e-6 {
+                return Err(Self::size_error(index, "Too wide. Reduce the size, shorten the text or enable Auto fit."));
+            }
+            lines.push((link.to_owned(), lo, hi, initial));
         }
         let gaps = self.d_spacing * (lines.len() - 1) as f64;
         if gaps >= available[1] {
             return Err(invalid("d_spacing", "Reduce the line gap or increase the sign height."));
         }
-        let mut scale = (available[0] / width).min((available[1] - gaps) / height);
-        if self.font_height > 0.0 { scale = scale.min(self.font_height / initial); }
+        let mut scale = 1.0;
+        if self.auto_fit {
+            scale = (available[0] / width).min((available[1] - gaps) / height);
+            if self.font_height > 0.0 { scale = scale.min(self.font_height / available[1]); }
+        } else if height + gaps > available[1] + 1e-6 {
+            return Err(invalid("sizing", format!(
+                "Lettering needs {:.2} mm of height, {:.2} mm available. Reduce the sizes or gap, or enable Auto fit.",
+                height + gaps, available[1])));
+        }
         let mut top = text_center[1] + (height * scale + gaps) / 2.0;
         let mut links = Vec::new();
-        for (link, lo, hi) in lines {
+        for (link, lo, hi, initial) in lines {
             let slack = available[0] - (hi[0] - lo[0]) * scale;
             let left = text_center[0] - available[0] / 2.0 + align * slack;
             run("sketch.edit_text", json!({
@@ -933,7 +1049,10 @@ impl Sign {
             ));
         }
         let sketch = start_sketch(self.thickness)?;
-        let links = self.fitted_text(&sketch, wording, font, available, [0.0; 2])?;
+        let links = match self.fitted_text(&sketch, wording, font, available, [0.0; 2]) {
+            Ok(links) => links,
+            Err(error) => return self.fit_warning(error, preview, &[], available, [0.0; 2]),
+        };
         let geometry = run("sketch.inspect", json!({"sketch": sketch}))?;
         let mut quality = self.h_contour_quality;
         let outline = |quality| contour::backing(

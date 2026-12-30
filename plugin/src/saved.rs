@@ -66,7 +66,7 @@ impl Signs {
 
     // A normal edit dialog starts with live preview. forms.open would force
     // Preview off. The hook supplies saved values until the user edits them.
-    pub fn edit_fields(&self, inputs: &Value) -> Result<String, PluginError> {
+    pub fn edit_fields(&self, inputs: &Value) -> Result<Value, PluginError> {
         let rows = timeline()?;
         let active = active_component()?;
         let mut choices = Vec::new();
@@ -112,7 +112,7 @@ impl Signs {
                 "Reopen Edit Sign to select an available sign.",
             ));
         }
-        Ok(patch.to_string())
+        Ok(patch)
     }
 
     pub fn selected(&self, params: &Value, rows: &[u64]) -> Result<&SavedSign, PluginError> {

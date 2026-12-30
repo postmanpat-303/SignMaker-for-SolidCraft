@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT.parent / "plugin"))
 from build import PACKAGE, cli_steps, step
 
 
-def main():
+def verify(manual):
     cli = "solidcraft-cli"
     core = ROOT / "build" / ("core.exe" if os.name == "nt" else "core")
     with TemporaryDirectory(dir=ROOT / "build") as tmp:
@@ -23,7 +23,9 @@ def main():
                       c_screw_hole_diameter=5, c_screw_hole_count=4,
                       c_screw_hole_1="top-left", c_screw_hole_2="top-right",
                       c_screw_hole_3="bottom-left", c_screw_hole_4="bottom-right")
-        _, model, drilling, geometry = cli_steps(cli, directory, [
+        if manual:
+            params.update(auto_fit=False, line_1_size=5, line_2_size=6, line_3_size=9)
+        reply, model, drilling, geometry = cli_steps(cli, directory, [
             step("plugin.run", path=str(PACKAGE), approval=info["approval"], entry="create-sign", params=params),
             step("inspect.measure"), step("inspect.holes"), step("sketch.inspect", sketch=3)])
     plate = next(b for b in model["bodies"] if b["name"] == "Plate")
@@ -43,9 +45,26 @@ def main():
     points = [p["at"] for p in geometry["points"] if p.get("link")]
     outer = max(math.hypot(*p) for p in points)
     assert outer <= safe
+    labels = ["top", "bottom", "centre"]
+    links = [link for link in geometry["links"] if link["kind"] == "text"]
+    sizes = [link["source"]["height"] for link in links]
+    assert len(links) == 3 and sizes == reply["result"]["line_heights_mm"]
+    if manual:
+        assert sizes == [5, 6, 9]
+    names = {link["id"]: label for link, label in zip(links, labels)}
+    fields = ["outline", str(diameter), str(holes[0]["diameter"])]
+    for point in geometry["points"]:
+        if point.get("link"):
+            fields.extend([names[point["link"]], *map(str, point["at"])])
+    measured = subprocess.check_output([core], input=",".join(fields) + "\n", text=True).strip()
+    assert measured.startswith("ok,"), measured
+    _, checked, clearance = measured.split(",")
+    assert math.isclose(float(checked), outer) and float(clearance) >= 1.5 - 1e-8
+    print(f"Native font sizes {sizes}, Blood minimum hole clearance bound {float(clearance):.3f} mm")
     print(f"{len(points)} lettering points within {outer:.3f} mm, Blood limit {safe:.3f} mm, "
           f"guide radius {guide:.3f} mm, 4 measured hole centres matched")
 
 
 if __name__ == "__main__":
-    main()
+    verify(False)
+    verify(True)
