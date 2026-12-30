@@ -4,7 +4,7 @@ Design editable two-colour signs, keyrings and garden markers in the SolidCraft 
 
 **[View on SolidCraft Workshop](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)** · **[Download Sign Maker v0.5.14](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/download/v0.5.14/sign-maker-0.5.14.zip)** · [Latest release and notes](https://github.com/postmanpat-303/SignMaker-for-SolidCraft/releases/latest)
 
-[![Sign Maker, a round North Shore plaque, a Studio sign, a keyring, a stamp and a garden marker](docs/sign-maker-v0.5.14-cover.png)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
+[![Sign Maker, a round North Shore plaque, a Studio sign, a keyring, a stamp and a garden marker](docs/sign-maker-workshop-4x3.jpg)](https://workshop.solidcraft.io/plugin/mrgreen/sign-maker)
 
 *AI-generated cover illustration. The screenshots below show Sign Maker running in SolidCraft 0.78.*
 
